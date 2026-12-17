@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FZJ80 wiring explorer</title>
+<meta name="claude:search" content="Interactive wiring diagram explorer for a 1996 Toyota Land Cruiser 80 series (FZJ80). Pan and zoom a schematic of the starting, charging, EFI, fuel pump, ignition, headlight, tail, horn and stop lamp circuits, tap a wire to trace everything on its circuit, view connector pins, and mark parts faulty or working to get a ranked fault theory with tests. Looks like a factory electrical wiring diagram with live voltage overlay.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1214);--paper:light-dark(#ffffff,#121619);--box:light-dark(#ffffff,#1a1f23);
+--ink:light-dark(#15171a,#e9ecef);--mut:light-dark(#5b626b,#9aa3ad);--line:light-dark(#d8dce1,#2b3237);
+--grid:light-dark(#eef0f3,#171c20);--panel:light-dark(#f6f7f9,#151a1d);
+--acc:light-dark(#0a62d0,#5aa2ff);--bad:light-dark(#cf1f17,#ff5d52);--ok:light-dark(#0b7a75,#3cc6bd);
+--hot:light-dark(#ff6a00,#ff9d3c);--case:light-dark(#8a9097,#7d858d);--band:light-dark(#15171a,#0a0c0d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+button,select,input{font:inherit;color:inherit}
+header{background:var(--band);color:#fff;padding:10px max(16px,env(safe-area-inset-left)) 10px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+h1{font:700 clamp(22px,3vw,32px)/1.05 "Barlow Condensed",Barlow,sans-serif;margin:0}
+header p{margin:0;color:#c9ced4;font-size:14px;flex:1 1 320px}
+#ctl{display:flex;gap:14px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--panel);align-items:center}
+.seg{display:flex;align-items:center;gap:6px;flex:none}
+.seg>span{font-size:13px;color:var(--mut)}
+.seg div{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:0 11px;min-height:38px;cursor:pointer;font-weight:600;font-size:14px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tog{border:1px solid var(--line);border-radius:8px;background:transparent;padding:0 12px;min-height:38px;font-weight:600;font-size:14px;cursor:pointer;flex:none}
+.tog[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#111}
+main{display:grid;grid-template-columns:minmax(0,1fr) 410px;min-height:0}
+#stage{position:relative;min-height:0;background:var(--paper);overflow:hidden}
+#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#map:focus-visible{box-shadow:inset 0 0 0 3px var(--acc)}
+#map.drag{cursor:grabbing}
+#tools{position:absolute;left:12px;bottom:12px;display:flex;gap:6px}
+#tools button,#find input{background:var(--box);border:1px solid var(--line);border-radius:10px;min-width:44px;min-height:44px;font-size:20px;font-weight:600;cursor:pointer;box-shadow:0 1px 3px #0002}
+#tools button.t{font-size:15px;padding:0 12px}
+#find{position:absolute;left:12px;top:12px;width:min(300px,calc(100% - 24px))}
+#find input{width:100%;font-size:16px;padding:0 12px;cursor:text}
+#hits{margin:4px 0 0;padding:0;list-style:none;background:var(--box);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 4px 14px #0003}
+#hits:empty{display:none}
+#hits button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;min-height:44px;cursor:pointer}
+#hits button:hover,#hits button:focus-visible{background:var(--grid)}
+#hits small{color:var(--mut)}
+#zoomv{position:absolute;right:12px;bottom:12px;font-size:13px;color:var(--mut);background:var(--box);padding:2px 8px;border-radius:6px;border:1px solid var(--line)}
+aside{border-left:1px solid var(--line);background:var(--panel);display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+#tabs{display:flex;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;border:0;background:transparent;min-height:46px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent}
+#tabs button[aria-selected=true]{border-bottom-color:var(--acc);color:var(--acc)}
+#pane{overflow-y:auto;padding:16px;font-size:15.5px}
+#pane h2{font:700 24px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:0 0 4px}
+#pane h3{font-size:15px;margin:18px 0 6px}
+#pane p{margin:6px 0}
+.mut{color:var(--mut);font-size:14px}
+.btn{border:1px solid var(--line);background:var(--box);border-radius:8px;padding:0 12px;min-height:40px;cursor:pointer;font-weight:600;font-size:14px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:focus-visible,.seg button:focus-visible,.tog:focus-visible,#tabs button:focus-visible,#tools button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mark button[aria-pressed=true].b{background:var(--bad);border-color:var(--bad);color:#fff}
+.mark button[aria-pressed=true].o{background:var(--ok);border-color:var(--ok);color:#fff}
+.mark button[aria-pressed=true].n{background:var(--ink);color:var(--bg)}
+select{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--box);padding:0 8px;font-size:16px}
+input[type=text]{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--box);padding:0 10px;font-size:16px}
+ul.lst{list-style:none;margin:0;padding:0}
+ul.lst li{border-top:1px solid var(--line);padding:7px 0}
+.lk{background:none;border:0;padding:0;color:var(--acc);cursor:pointer;text-align:left;font-weight:600;min-height:28px}
+.sw{display:inline-block;width:34px;height:12px;border-radius:6px;border:1px solid var(--case);vertical-align:middle;margin-right:6px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{text-align:left;padding:6px 6px 6px 0;border-top:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);border-top:0}
+.live{display:inline-block;padding:1px 8px;border-radius:10px;font-size:13px;font-weight:600;background:var(--grid)}
+.live.h{background:var(--hot);color:#111}
+.cand{border-top:1px solid var(--line);padding:10px 0}
+.cand header{all:unset;display:flex;gap:10px;align-items:baseline}
+.rank{flex:none;width:26px;height:26px;border-radius:13px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.bar{height:8px;background:var(--grid);border-radius:4px;margin:6px 0 4px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.cand ul{margin:4px 0 4px 18px;padding:0;font-size:14.5px}
+.test{font-size:14.5px;background:var(--box);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:6px}
+.theory{background:var(--box);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:10px 12px;margin:10px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:16px;padding:2px 4px 2px 10px;margin:2px 4px 2px 0;font-size:14px;background:var(--box)}
+.chip.b{border-color:var(--bad)}.chip.o{border-color:var(--ok)}
+.chip button{border:0;background:transparent;cursor:pointer;min-width:30px;min-height:30px;font-size:16px}
+.warn{font-size:13.5px;border:1px solid var(--line);background:var(--box);border-radius:8px;padding:8px 10px;margin-top:14px}
+/* svg */
+.fr rect{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:6 5}
+.ft{fill:var(--mut);font:600 18px "Barlow Condensed",sans-serif}
+.ftb{pointer-events:none;fill:var(--ink);font-family:"Barlow Condensed",sans-serif;font-weight:700;text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:var(--paper);stroke-width:6px;stroke-linejoin:round;display:none}
+.lod0 .ftb{display:block}.lod0 .ft{display:none}
+.w path{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.w .case{stroke:var(--case);stroke-width:5.2}
+.w .base{stroke-width:3.2}
+.w .stripe{stroke-width:3.2;stroke-dasharray:5 7;stroke-linecap:butt}
+.w .hit{stroke:transparent;stroke-width:18px;vector-effect:non-scaling-stroke;cursor:pointer;pointer-events:stroke}
+.w .halo{stroke:var(--hot);stroke-width:10;opacity:0}
+.w.hot .halo{opacity:.3}
+.w .mk{stroke:var(--bad);stroke-width:2;stroke-dasharray:2 6;opacity:0}
+.w.bad .mk{opacity:1;stroke-width:9;stroke-dasharray:3 9}
+.w .sel{stroke:var(--acc);stroke-width:12;opacity:0}
+.w.hl .sel{opacity:.32}.w.cur .sel{opacity:.6}
+.w.cable .base{stroke:light-dark(#3b3f44,#9aa1a8);stroke-width:7}.w.cable .case{stroke-width:9}
+.w.rb .base{stroke:var(--case);stroke-width:2.5}.w.rb .case{stroke-width:0}
+.w.cs .base{stroke:var(--case);stroke-dasharray:3 5;stroke-width:3}.w.cs .case{stroke-width:0}
+.wl{font:600 10px Barlow,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:3px;display:none;pointer-events:none}
+.lod2 .wl{display:block}
+.c{cursor:pointer}
+.c .bx{fill:var(--box);stroke:var(--ink);stroke-width:1.5}
+.c .ic{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.c .icf{fill:var(--ink)}
+.c text{fill:var(--ink);font:600 12px Barlow,sans-serif;text-anchor:middle;pointer-events:none}
+.c .pl{font:500 9.5px Barlow,sans-serif;fill:var(--mut);display:none}
+.lod2 .c .pl{display:block}
+.c .pn{fill:var(--ink)}
+.c.cur .bx{stroke:var(--acc);stroke-width:3.5}
+.c.hl .bx{stroke:var(--acc);stroke-width:2.5}
+.c.bad .bx{stroke:var(--bad);stroke-width:3.5}
+.c.ok .bx{stroke:var(--ok);stroke-width:3}
+.c.on .glow{opacity:1}
+.c .glow{opacity:0;fill:var(--hot)}
+.c .tag{font:700 11px Barlow,sans-serif;display:none}
+.c.bad .tag.b{display:block;fill:var(--bad)}.c.ok .tag.o{display:block;fill:var(--ok)}
+.dim .w:not(.hl):not(.cur){opacity:.16}
+.dim .c:not(.hl):not(.cur){opacity:.32}
+.bus{fill:var(--ink)}
+.bdg circle{fill:var(--acc);stroke:var(--paper);stroke-width:2.5}
+.bdg text{fill:#fff;font:700 13px Barlow,sans-serif;text-anchor:middle;dominant-baseline:central}
+@media(max-width:900px){
+ main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 46%}
+ aside{border-left:0;border-top:1px solid var(--line)}
+ header p{display:none}
+}
+@media (prefers-reduced-motion:no-preference){.w .halo,.w .sel{transition:opacity .15s}}
+</style>
+</head>
+<body>
+<header><h1>1996 Land Cruiser FZJ80 — wiring explorer</h1><p>Drag to move, pinch or scroll to zoom. Tap a wire to trace its circuit. Mark parts faulty or working to get a fault theory.</p></header>
+<div id="ctl" aria-label="Vehicle controls for the live voltage view">
+ <div class="seg"><span>Key</span><div id="key"><button>OFF</button><button>ACC</button><button>ON</button><button>START</button></div></div>
+ <button class="tog" id="run" aria-pressed="false">Engine running</button>
+ <div class="seg"><span>Gear</span><div id="gear"><button>P</button><button>N</button><button>D</button></div></div>
+ <div class="seg"><span>Lights</span><div id="light"><button>OFF</button><button>TAIL</button><button>HEAD</button></div></div>
+ <div class="seg"><span>Beam</span><div id="beam"><button>LO</button><button>HI</button></div></div>
+ <button class="tog" id="horn" aria-pressed="false">Horn</button>
+ <button class="tog" id="brake" aria-pressed="false">Brake</button>
+ <button class="tog" id="live" aria-pressed="true">Live voltage</button>
+ <button class="tog" id="fsim" aria-pressed="true">Faults open circuit</button>
+</div>
+<main>
+ <div id="stage">
+  <svg id="map" tabindex="0" role="application" aria-label="Wiring diagram. Arrow keys pan, plus and minus zoom, 0 fits."><defs><pattern id="gp" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="var(--grid)" stroke-width="1"/></pattern></defs><g id="world"></g></svg>
+  <div id="find"><input id="q" type="text" placeholder="Find a part or wire…" autocomplete="off" aria-label="Find a part or wire"><ul id="hits"></ul></div>
+  <div id="tools"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" class="t">Fit</button></div>
+  <div id="zoomv"></div>
+ </div>
+ <aside>
+  <div id="tabs" role="tablist"><button role="tab" data-t="det">Details</button><button role="tab" data-t="diag">Diagnose</button><button role="tab" data-t="data">About the data</button></div>
+  <div id="pane" role="tabpanel"></div>
+ </aside>
+</main>
+<script>
+{
+/* ================= DATA (schematic model — verify against the factory EWD) ================= */
+const C=[],WIRES=[];
+const P=(id,side,d,label,fn)=>({id,side,d,label:label??id,fn:fn||''});
+const add=o=>(C.push(Object.assign({links:[],pins:[]},o)),o);
+const fuse=(id,name,tag,cx,y,type)=>add({id,name,tag,type:type||'fuse',x:cx-22,y,w:44,h:34,pins:[P('1','t',22,'in','Supply side'),P('2','b',22,'out','Load side')],links:[['1','2','c']]});
+const sp=(id,x,y,name)=>add({id,name:name||'Splice',tag:'',type:'splice',x,y,w:0,h:0,pins:['t','b','l','r'].map(s=>P(s,s,0,'',''))});
+const gnd=(id,name,x,y,bond)=>add({id,name,tag:'',type:'ground',x,y,w:30,h:30,pins:[P('g','t',15,'','Ground point')],bond});
+const lamp=(id,name,tag,x,y,w,type)=>add({id,name,tag,type:type||'lamp',x,y,w,h:50,pins:[P('+','t',w/2,'+','Feed'),P('-','b',w/2,'−','Ground')],links:[['+','-','L']]});
+const KN={st:{b:2.5,t:'Owners widely report worn starter solenoid contacts on 80 series trucks: one click, no crank, often fixed by a contact kit.'},
+ ig:{b:1.3,t:'The ignition switch is an aging part on these trucks; worn contacts give intermittent crank or loss of power.'},
+ nss:{b:1.4,t:'Owners report park/neutral switch contacts or plug corrosion causing no-crank. Quick check: try to start in N instead of P.'},
+ fl:{b:1.3,t:'Owners list weak or corroded fusible links among the first things to check.'}};
+
+add({id:'BAT',name:'Battery',tag:'Battery',type:'battery',x:20,y:250,w:90,h:70,pins:[P('P','t',30,'+','Positive post'),P('P2','r',20,'+','Starter cable lug'),P('N','b',30,'−','Negative post')],links:[['P','P2','c']]});
+add({id:'NEGC',name:'Battery negative cable to engine block',tag:'− cable',type:'negc',x:20,y:360,w:90,h:40,pins:[P('a','t',30,'','Cable end at battery')],bond:'ENG'});
+add({id:'BSTRAP',name:'Engine-to-body ground strap',tag:'Body strap',type:'strap',x:20,y:420,w:90,h:40});
+add({id:'BUS',name:'Battery + bus (engine-room relay box)',tag:'',type:'bus',x:140,y:40,w:2730,h:10,pins:[P('in','l',5,'+B','From battery'),...[['am1',225],['am2',315],['alt',405],['alts',585],['efi',800],['head',1830],['tail',2190],['horn',2370],['stop',2670]].map(([i,X])=>P(i,'b',X-140,'',''))]});
+fuse('FL_AM1','AM1 fusible link','AM1',225,110,'fl');
+fuse('FL_AM2','AM2 fusible link','AM2',315,110,'fl');
+fuse('FL_ALT','ALT fusible link','ALT',405,110,'fl');
+fuse('F_ALTS','ALT-S fuse','ALT-S',585,110);
+fuse('F_EFI','EFI fuse','EFI',800,110);
+fuse('F_HORN','HORN fuse','HORN',2370,110);
+fuse('F_STOP','STOP fuse','STOP',2670,110);
+fuse('F_GAUGE','GAUGE fuse (cabin J/B)','GAUGE',230,460);
+fuse('F_IGN','IGN fuse (cabin J/B)','IGN',290,460);
+fuse('F_HL','HEAD LH fuse','HD LH',1810,290);
+fuse('F_HR','HEAD RH fuse','HD RH',1950,290);
+fuse('F_TAIL','TAIL fuse','TAIL',2190,260);
+for(const f of ['FL_AM1','FL_AM2','FL_ALT'])C.find(c=>c.id===f).known=KN.fl;
+
+/* starting & charging */
+add({id:'IGSW',name:'Ignition switch',tag:'Ignition switch',type:'switch',x:160,y:300,w:260,h:110,
+ pins:[P('AM1','t',65,'AM1','Feed from AM1'),P('AM2','t',155,'AM2','Feed from AM2'),P('ACC','b',20,'ACC','Accessory (not drawn)'),P('IG1','b',70,'IG1','Ignition 1: gauges'),P('IG2','b',130,'IG2','Ignition 2: engine'),P('ST','b',210,'ST','Start')],
+ links:[['AM1','ACC','s','key:ACC,ON'],['AM1','IG1','s','key:ON,START',null,KN.ig],['AM2','IG2','s','key:ON,START',null,KN.ig],['AM1','ST','s','key:START',null,KN.ig]],
+ note:'Turns battery feeds into switched circuits. Contacts close by key position: ACC, ON (IG1, IG2) and START (ST).'});
+add({id:'NSS',name:'Park/neutral position switch',tag:'P/N switch',type:'switch',x:330,y:470,w:80,h:50,pins:[P('in','t',40,'B','From ignition switch ST'),P('out','b',40,'L','To starter 50 and STA')],links:[['in','out','s','pn',null,KN.nss]],note:'On the transmission. Lets the start signal through only in P or N.'});
+add({id:'STARTER',name:'Starter motor and solenoid',tag:'Starter',type:'motor',x:300,y:640,w:160,h:90,
+ pins:[P('50','t',70,'50','Solenoid (S) terminal'),P('30','l',30,'30','Battery (B) terminal'),P('E','b',80,'E','Case ground'),P('M','h',0,'M','Internal motor feed')],
+ links:[['50','E','k',null,null,{label:'Starter solenoid winding'}],['30','M','s','self',null,Object.assign({label:'Starter solenoid main contacts'},KN.st)],['M','E','L']],
+ note:'12 V on terminal 50 pulls the solenoid in; its main contacts then connect the battery cable (30) to the motor.'});
+add({id:'ALT',name:'Alternator with IC regulator',tag:'Alternator',type:'alt',x:480,y:300,w:150,h:110,
+ pins:[P('B','t',25,'B','Output to battery'),P('S','t',75,'S','Battery voltage sense'),P('IG','b',20,'IG','Regulator turn-on (IGN)'),P('L','b',100,'L','Charge lamp drive'),P('E','r',80,'E','Case ground')],
+ links:[['IG','E','L'],['L','E','e','charge']],outs:{L:['IG']},note:'The regulator grounds L (lamp on) when the alternator is not charging.'});
+lamp('CHG','Charge warning lamp (combination meter)','Charge lamp',560,470,90);
+C.find(c=>c.id==='CHG').pins=[P('-','t',45,'−','To alternator L'),P('+','b',45,'+','From GAUGE fuse')];
+gnd('GE_ST','Starter case to engine block',365,780,'ENG');
+gnd('GE_ALT','Alternator bracket to engine',665,420,'ENG');
+sp('J_STA',370,610,'Splice: start signal');sp('J_STA2',930,610,'Splice: STA');sp('J_IGN',290,580,'Splice: IGN feed');sp('J_IGN3',720,665,'Splice: IGN feed (engine)');
+
+/* engine */
+add({id:'EFIR',name:'EFI main relay',tag:'EFI main relay',type:'relay',x:760,y:230,w:150,h:90,
+ pins:[P('1','l',30,'1','Coil + (from IGN)'),P('2','b',110,'2','Coil − (ground)'),P('3','t',40,'3','Contact in (EFI fuse)'),P('5','b',40,'5','Out to ECU +B and fuel pump circuit')],
+ links:[['1','2','k'],['3','5','s','self']],note:'Key ON energizes the coil; the contacts feed battery voltage to the ECU (+B) and the fuel pump circuit.'});
+gnd('GE_EFIR','EFI main relay ground',855,350,'ENG');
+sp('J_B',800,400,'Splice: +B');sp('J_B2',800,470,'Splice: +B');
+add({id:'COR',name:'Circuit opening relay',tag:'Circuit opening relay',type:'relay',x:980,y:230,w:160,h:100,
+ pins:[P('+B','l',25,'+B','Feed from EFI main relay'),P('STA','l',70,'STA','Coil L1: on while cranking'),P('E1','b',40,'E1','Coil L1 ground'),P('FC','b',120,'FC','Coil L2: grounded by ECU'),P('FP','r',50,'FP','Output to fuel pump')],
+ links:[['STA','E1','k'],['+B','FC','k'],['+B','FP','s','self']],
+ note:'Two coils: STA holds it closed while cranking; the ECU grounds FC once it sees engine speed (NE), so the pump stops if the engine stalls.'});
+gnd('GE_COR','Circuit opening relay ground',1005,370,'ENG');
+sp('J_FP',1230,280,'Splice: FP');sp('J_FP2',1520,280,'Splice: pump feed');
+add({id:'FPRES',name:'Fuel pump resistor',tag:'Pump resistor',type:'res',x:1310,y:215,w:100,h:26,pins:[P('1','l',13,'1','In'),P('2','r',13,'2','Out')],links:[['1','2','c']],note:'Drops pump voltage for low speed. The speed relay bypasses it.'});
+add({id:'FPRLY',name:'Fuel pump relay (speed control)',tag:'Pump speed relay',type:'relay',x:1300,y:250,w:140,h:90,
+ pins:[P('3','l',30,'3','From circuit opening relay FP'),P('4','r',30,'4','To pump, bypassing the resistor'),P('1','b',30,'1','Coil + (from EFI main relay)'),P('2','b',100,'2','Coil − (ECU FPR)')],
+ links:[['1','2','k'],['3','4','s','self']],note:'The ECU energizes it to run the pump at full voltage (cranking, high load). Otherwise current goes through the resistor.'});
+add({id:'PUMP',name:'Fuel pump (in tank)',tag:'Fuel pump',type:'motor',x:1580,y:330,w:110,h:80,pins:[P('+','t',40,'+','Feed'),P('-','b',40,'−','Ground')],links:[['+','-','L']]});
+gnd('GB_PUMP','Rear body ground (fuel pump)',1605,460,'BODY');
+add({id:'ECU',name:'Engine ECU',tag:'Engine ECU',type:'ecu',x:1100,y:560,w:260,h:360,
+ pins:[P('+B','l',20,'+B','Power from EFI main relay'),P('STA','l',80,'STA','Starter signal in'),P('IGT','l',150,'IGT','Ignition trigger out'),P('IGF','l',190,'IGF','Ignition confirm in'),P('NE','l',250,'NE','Engine speed in'),P('G-','l',290,'NE−','Pickup return'),P('FC','t',60,'FC','Pump control out (to COR)'),P('FPR','t',120,'FPR','Pump speed relay out'),P('E1','b',60,'E1','Logic ground'),P('E01','b',140,'E01','Power ground')],
+ links:[['+B','E1','L'],['FC','E01','e','ecu:FC',['STA','NE']],['FPR','E01','e','ecu:FPR',['STA']]],outs:{IGT:['NE']},
+ note:'Only the pins used by the circuits on this sheet are drawn.'});
+gnd('GE_ECU','Engine ground (ECU E1/E01)',1185,960,'ENG');
+add({id:'COIL',name:'Ignition coil',tag:'Ign. coil',type:'coil',x:780,y:640,w:100,h:70,pins:[P('+','l',25,'+','From IGN fuse'),P('-','b',30,'−','To igniter')],links:[['+','-','L']],note:'High-tension lead to the distributor is not drawn.'});
+add({id:'IGNITER',name:'Igniter',tag:'Igniter',type:'module',x:780,y:770,w:120,h:80,pins:[P('C','t',30,'C','Coil − switching'),P('IGT','r',25,'IGT','Trigger from ECU'),P('IGF','r',55,'IGF','Confirm to ECU'),P('E','b',60,'E','Ground')],
+ links:[['C','E','e','ecu:IGT',['IGT']]],outs:{IGF:['IGT']},note:'Switches the coil primary to ground on each IGT pulse and reports back on IGF.'});
+gnd('GE_IGN','Igniter ground',825,885,'ENG');
+add({id:'DIST',name:'Distributor (NE pickup)',tag:'Distributor NE',type:'sensor',x:930,y:890,w:120,h:70,pins:[P('NE','r',25,'NE+','Signal'),P('NE-','r',50,'NE−','Return')],links:[['NE','NE-','L']],note:'Magnetic pickup: makes its own AC signal, no power feed.'});
+
+/* headlights */
+add({id:'HRLY',name:'Headlight relay',tag:'Headlight relay',type:'relay',x:1800,y:110,w:140,h:90,pins:[P('3','t',30,'3','+B: coil and contact'),P('5','b',50,'5','Out to HEAD fuses'),P('2','r',60,'2','Coil − to light switch')],links:[['3','2','k'],['3','5','s','self']]});
+sp('J_H',1850,255,'Splice: headlight feed');
+lamp('HL_L','Headlamp LH','Headlamp LH',1770,420,100,'lamp2');lamp('HL_R','Headlamp RH','Headlamp RH',1910,420,100,'lamp2');
+for(const id of ['HL_L','HL_R']){const c=C.find(c=>c.id===id);c.h=80;c.pins=[P('+','t',40,'+','Feed from HEAD fuse'),P('LO','b',25,'LO','Low filament ground'),P('HI','b',75,'HI','High filament ground')];c.links=[['+','LO','L'],['+','HI','L']]}
+sp('J_LO',1860,560,'Splice: low beam ground');sp('J_HI',1960,590,'Splice: high beam ground');
+add({id:'DIM',name:'Light control and dimmer switch',tag:'Light / dimmer switch',type:'switch',x:1800,y:640,w:270,h:110,
+ pins:[P('HL','t',60,'HL','Low beam ground'),P('HU','t',160,'HU','High beam ground'),P('H','t',230,'H','Headlight relay coil'),P('T','t',250,'T','Taillight relay coil'),P('ED','b',130,'ED','Switch ground')],
+ links:[['T','ED','s','light:TH'],['H','ED','s','light:H'],['HL','ED','s','beam:LO'],['HU','ED','s','beam:HI']],note:'Switches the ground side: relay coils, then low or high beam filaments.'});
+gnd('GE_DIM','Steering column ground (lights)',1915,790,'BODY');
+/* tail */
+add({id:'TRLY',name:'Taillight relay',tag:'Taillight relay',type:'relay',x:2160,y:110,w:130,h:90,pins:[P('3','t',30,'3','+B: coil and contact'),P('5','b',30,'5','Out to TAIL fuse'),P('2','l',70,'2','Coil − to light switch')],links:[['3','2','k'],['3','5','s','self']]});
+sp('J_T',2190,360,'Splice: tail feed');
+lamp('TL_L','Tail lamp LH','Tail LH',2110,440,80);lamp('TL_R','Tail lamp RH','Tail RH',2210,440,80);
+gnd('GB_TAIL','Rear body ground (tail lamps)',2185,560,'BODY');
+/* horn */
+add({id:'HORNR',name:'Horn relay',tag:'Horn relay',type:'relay',x:2330,y:240,w:130,h:90,pins:[P('1','t',40,'1','+B: coil and contact'),P('5','b',40,'5','Out to horns'),P('2','r',50,'2','Coil − to horn switch')],links:[['1','2','k'],['1','5','s','self']]});
+sp('J_HN',2370,370,'Splice: horn feed');
+add({id:'HN_L',name:'Horn (low tone)',tag:'Horn low',type:'horn',x:2315,y:420,w:70,h:50,pins:[P('+','t',35,'+','Feed'),P('-','b',35,'−','Ground')],links:[['+','-','L']]});
+add({id:'HN_H',name:'Horn (high tone)',tag:'Horn high',type:'horn',x:2405,y:420,w:70,h:50,pins:[P('+','t',35,'+','Feed'),P('-','b',35,'−','Ground')],links:[['+','-','L']]});
+gnd('GE_HORN','Front body ground (horns)',2380,520,'BODY');
+add({id:'HSW',name:'Horn switch (steering pad, through spiral cable)',tag:'Horn switch',type:'switch',x:2490,y:330,w:100,h:60,pins:[P('a','t',30,'a','From horn relay coil'),P('b','b',30,'b','To ground')],links:[['a','b','s','horn']]});
+gnd('GE_HSW','Steering column ground (horn)',2505,440,'BODY');
+/* stop */
+add({id:'STSW',name:'Stop lamp switch',tag:'Stop switch',type:'switch',x:2625,y:240,w:90,h:60,pins:[P('a','t',45,'a','From STOP fuse'),P('b','b',45,'b','To stop lamps')],links:[['a','b','s','brake']]});
+sp('J_S',2670,350,'Splice: stop feed');sp('J_S2',2740,350,'Splice: stop feed');
+lamp('ST_L','Stop lamp LH','Stop LH',2615,420,70);lamp('ST_R','Stop lamp RH','Stop RH',2705,420,70);lamp('HMSL','High-mount stop lamp','High stop',2785,420,70);
+gnd('GB_STOP','Rear body ground (stop lamps)',2725,520,'BODY');
+
+const w=(a,b,col,name,o)=>WIRES.push(Object.assign({id:'w'+(WIRES.length+1),a,b,col,name},o));
+w('BAT.P','BUS.in','CABLE','Battery + cable to relay box');
+w('BAT.P2','STARTER.30','CABLE','Starter cable',{m:140});
+w('BAT.N','NEGC.a','CABLE','Battery − cable');
+for(const[a,b]of[['am1','FL_AM1.1'],['am2','FL_AM2.1'],['alt','FL_ALT.1'],['alts','F_ALTS.1'],['efi','F_EFI.1'],['head','HRLY.3'],['tail','TRLY.3'],['horn','F_HORN.1'],['stop','F_STOP.1']])w('BUS.'+a,b,'RB','Relay box bus bar');
+w('FL_AM1.2','IGSW.AM1','W-R','AM1 feed to ignition switch');
+w('FL_AM2.2','IGSW.AM2','W','AM2 feed to ignition switch');
+w('FL_ALT.2','ALT.B','B','Alternator output (charge wire)');
+w('F_ALTS.2','ALT.S','R-L','Alternator battery sense');
+w('IGSW.IG1','F_GAUGE.1','B-Y','IG1 to GAUGE fuse');
+w('IGSW.IG2','F_IGN.1','B-O','IG2 to IGN fuse');
+w('IGSW.ST','NSS.in','B-W','Start signal to park/neutral switch');
+w('NSS.out','J_STA.t','B-R','Start signal');
+w('J_STA.b','STARTER.50','B-R','Starter solenoid feed (terminal 50)');
+w('J_STA.r','J_STA2.l','B-R','STA signal');
+w('J_STA2.t','COR.STA','B-R','STA to circuit opening relay');
+w('J_STA2.b','ECU.STA','B-R','STA to ECU');
+w('F_GAUGE.2','CHG.+','Y-R','GAUGE feed to charge lamp',{m:540});
+w('ALT.L','CHG.-','R-W','Charge lamp drive (L)');
+w('F_IGN.2','J_IGN.t','B-Y','IGN feed');
+w('J_IGN.r','ALT.IG','B-Y','IGN to alternator IG');
+w('J_IGN.b','J_IGN3.b','B-Y','IGN feed to engine harness',{via:[[290,830],[720,830]]});
+w('J_IGN3.t','EFIR.1','B-Y','IGN to EFI main relay coil');
+w('J_IGN3.r','COIL.+','B-Y','IGN to ignition coil +');
+w('ALT.E','GE_ALT.g','CASE','Alternator case ground (through bracket)');
+w('STARTER.E','GE_ST.g','CASE','Starter case ground (through mounting)');
+w('F_EFI.2','EFIR.3','W-R','EFI fuse to EFI main relay');
+w('EFIR.5','J_B.t','W-G','EFI main relay output (+B)');
+w('EFIR.2','GE_EFIR.g','W-B','EFI main relay coil ground');
+w('J_B.r','COR.+B','W-G','+B to circuit opening relay',{m:955});
+w('J_B.b','J_B2.t','W-G','+B feed');
+w('J_B2.r','FPRLY.1','W-G','+B to pump speed relay coil');
+w('J_B2.b','ECU.+B','W-G','+B to ECU');
+w('COR.E1','GE_COR.g','W-B','Circuit opening relay ground');
+w('COR.FC','ECU.FC','G-Y','FC: pump control from ECU');
+w('COR.FP','J_FP.l','B-L','Fuel pump feed (FP)');
+w('J_FP.r','FPRLY.3','B-L','FP to pump speed relay');
+w('J_FP.t','FPRES.1','B-L','FP to pump resistor');
+w('FPRES.2','J_FP2.t','L-B','Resistor output');
+w('FPRLY.4','J_FP2.l','L-B','Speed relay output');
+w('J_FP2.r','PUMP.+','L-B','Fuel pump +');
+w('PUMP.-','GB_PUMP.g','W-B','Fuel pump ground');
+w('FPRLY.2','ECU.FPR','G-B','FPR: pump speed control');
+w('COIL.-','IGNITER.C','B','Coil − to igniter');
+w('IGNITER.IGT','ECU.IGT','L','IGT trigger',{m:990});
+w('IGNITER.IGF','ECU.IGF','Y-G','IGF confirm',{m:1040});
+w('IGNITER.E','GE_IGN.g','W-B','Igniter ground');
+w('DIST.NE','ECU.NE','R','NE pickup signal',{m:1075});
+w('DIST.NE-','ECU.G-','G','NE pickup return',{m:1085});
+w('ECU.E1','GE_ECU.g','BR','ECU logic ground E1');
+w('ECU.E01','GE_ECU.g','BR','ECU power ground E01');
+w('HRLY.5','J_H.t','R-W','Headlight relay output');
+w('J_H.l','F_HL.1','R-W','Feed to HEAD LH fuse');
+w('J_H.r','F_HR.1','R-W','Feed to HEAD RH fuse');
+w('F_HL.2','HL_L.+','R-G','Headlamp LH feed');
+w('F_HR.2','HL_R.+','R-Y','Headlamp RH feed');
+w('HL_L.LO','J_LO.l','R-B','Low beam LH ground side');
+w('HL_R.LO','J_LO.r','R-B','Low beam RH ground side');
+w('J_LO.b','DIM.HL','R-B','Low beam to dimmer');
+w('HL_L.HI','J_HI.l','R-L','High beam LH ground side');
+w('HL_R.HI','J_HI.r','R-L','High beam RH ground side');
+w('J_HI.b','DIM.HU','R-L','High beam to dimmer');
+w('HRLY.2','DIM.H','G-O','Headlight relay coil to light switch');
+w('TRLY.2','DIM.T','G-W','Taillight relay coil to light switch');
+w('DIM.ED','GE_DIM.g','W-B','Light switch ground');
+w('TRLY.5','F_TAIL.1','RB','Relay box internal');
+w('F_TAIL.2','J_T.t','G','Tail feed');
+w('J_T.l','TL_L.+','G','Tail LH feed');
+w('J_T.r','TL_R.+','G','Tail RH feed');
+w('TL_L.-','GB_TAIL.g','W-B','Tail LH ground');
+w('TL_R.-','GB_TAIL.g','W-B','Tail RH ground');
+w('F_HORN.2','HORNR.1','G-R','HORN fuse to horn relay');
+w('HORNR.5','J_HN.t','G-B','Horn relay output');
+w('J_HN.l','HN_L.+','G-B','Low horn feed');
+w('J_HN.r','HN_H.+','G-B','High horn feed');
+w('HN_L.-','GE_HORN.g','W-B','Low horn ground');
+w('HN_H.-','GE_HORN.g','W-B','High horn ground');
+w('HORNR.2','HSW.a','G-Y','Horn relay coil to horn switch');
+w('HSW.b','GE_HSW.g','W-B','Horn switch ground');
+w('F_STOP.2','STSW.a','G-W','STOP fuse to stop lamp switch');
+w('STSW.b','J_S.t','G-W','Stop lamp feed');
+w('J_S.l','ST_L.+','G-W','Stop LH feed');
+w('J_S.r','J_S2.l','G-W','Stop feed');
+w('J_S2.b','ST_R.+','G-W','Stop RH feed');
+w('J_S2.r','HMSL.+','G-W','High-mount stop feed');
+w('ST_L.-','GB_STOP.g','W-B','Stop LH ground');
+w('ST_R.-','GB_STOP.g','W-B','Stop RH ground');
+w('HMSL.-','GB_STOP.g','W-B','High stop ground');
+
+const FRAMES=[['Starting & charging',0,212,700,650,'Start & charge'],['Engine: EFI power, fuel pump & ignition',710,212,1010,790,'Engine & fuel'],['Headlights',1740,212,340,620,'Head'],['Tail lights',2090,212,210,410,'Tail'],['Horn',2305,212,295,370,'Horn'],['Stop lights',2610,212,270,370,'Stop'],['Battery bus, fusible links, fuses & relays',130,8,2750,197,'Fuses & relays']];
+const WORLD={w:2900,h:1010};
+
+/* ================= helpers ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const byId={};C.forEach(c=>byId[c.id]=c);
+const byW={};WIRES.forEach(x=>byW[x.id]=x);
+const WC={B:['#1d1d1f','black'],W:['#f5f5f2','white'],R:['#d42a20','red'],G:['#1f9d55','green'],Y:['#f1c40f','yellow'],L:['#1e63d6','blue'],BR:['#7a4a24','brown'],O:['#f08a24','orange'],P:['#f29bc4','pink'],V:['#8045c9','violet'],GR:['#8e959c','gray'],LG:['#97dd76','light green'],SB:['#62c8f0','sky blue']};
+let OVR={};try{OVR=JSON.parse(localStorage.getItem('fzj80-wiring-v1')||'{}').colors||{}}catch(e){}
+const saveOvr=()=>{try{localStorage.setItem('fzj80-wiring-v1',JSON.stringify({colors:OVR}))}catch(e){}};
+const colOf=w=>OVR[w.id]||w.col;
+const colName=code=>{if(code==='CABLE')return 'battery cable';if(code==='RB')return 'bus bar inside relay box';if(code==='CASE')return 'case or bracket ground (no wire)';const[a,b]=code.split('-');return (WC[a]?.[1]||a)+(b?' with '+(WC[b]?.[1]||b)+' stripe':'')};
+const nodeComp=n=>n.split('.')[0], nodePin=n=>n.slice(n.indexOf('.')+1);
+const pinObj=n=>byId[nodeComp(n)]?.pins.find(p=>p.id===nodePin(n));
+const DIR={t:[0,-1],b:[0,1],l:[-1,0],r:[1,0]};
+function pinPos(c,p){if(c.type==='splice')return[c.x,c.y];switch(p.side){case't':return[c.x+p.d,c.y];case'b':return[c.x+p.d,c.y+c.h];case'l':return[c.x,c.y+p.d];case'r':return[c.x+c.w,c.y+p.d]}return null}
+function end(n){const c=byId[nodeComp(n)],p=pinObj(n);return{pt:pinPos(c,p),d:DIR[p.side],L:c.type==='splice'?0:10}}
+function route(wr){
+ const A=end(wr.a),B=end(wr.b),a=A.pt,b=B.pt;
+ const s1=[a[0]+A.d[0]*A.L,a[1]+A.d[1]*A.L],s2=[b[0]+B.d[0]*B.L,b[1]+B.d[1]*B.L];
+ const pts=[a,s1],v1=A.d[0]===0,v2=B.d[0]===0;
+ if(wr.via){let cur=s1,vert=v1;for(const v of wr.via){if(cur[0]!==v[0]&&cur[1]!==v[1]){const k=vert?[cur[0],v[1]]:[v[0],cur[1]];pts.push(k);vert=!vert}else vert=cur[0]===v[0];pts.push(v);cur=v}
+  if(cur[0]!==s2[0]&&cur[1]!==s2[1])pts.push(v2?[s2[0],cur[1]]:[cur[0],s2[1]]);}
+ else if(v1&&v2){const m=wr.m??(s1[1]+s2[1])/2;pts.push([s1[0],m],[s2[0],m])}
+ else if(!v1&&!v2){const m=wr.m??(s1[0]+s2[0])/2;pts.push([m,s1[1]],[m,s2[1]])}
+ else pts.push(v1?[s1[0],s2[1]]:[s2[0],s1[1]]);
+ pts.push(s2,b);
+ return pts.filter((p,i)=>!i||p[0]!==pts[i-1][0]||p[1]!==pts[i-1][1]);
+}
+
+/* ================= graph ================= */
+const TYPEMAP={fuse:'fuse',fl:'fl',res:'res',splice:'splice',bus:'bus',ground:'ground',negc:'strap',strap:'strap',battery:'battery'};
+const PLUG=new Set(['relay','switch','lamp','lamp2','motor','alt','ecu','module','coil','sensor','horn','res']);
+const E=[],ADJ=new Map(),ELI={};
+const addE=e=>{const i=E.push(e)-1;for(const n of[e.a,e.b]){if(!ADJ.has(n))ADJ.set(n,[]);ADJ.get(n).push(i)}};
+for(const x of WIRES){addE({a:x.a,b:x.b,el:x.id,k:'w'});ELI[x.id]={t:'wire',label:'Wire '+x.col+': '+x.name,wire:x.id}}
+for(const c of C){
+ if(c.type==='splice'||c.type==='bus')for(const p of c.pins.slice(1))addE({a:c.id+'.'+c.pins[0].id,b:c.id+'.'+p.id,el:c.id,k:'c',comp:c.id});
+ if(TYPEMAP[c.type])ELI[c.id]={t:TYPEMAP[c.type],label:c.name,comp:c.id,known:c.known};
+ for(const l of c.links){const[p,q,k,cond,need,kn]=l;const el=(k==='c'||k==='L')?c.id:`${c.id}:${p}-${q}`;addE({a:c.id+'.'+p,b:c.id+'.'+q,el,k,cond,need,comp:c.id});
+  if(ELI[el])continue;
+  let t,label;
+  if(k==='c'){t=TYPEMAP[c.type]||'res';label=c.name}
+  else if(k==='L'){t=c.type==='ecu'?'ecu':c.type==='sensor'?'sensor':'load';label=c.type==='ecu'?'Engine ECU (internal fault)':c.name}
+  else if(k==='s'){t=(c.type==='relay'||c.type==='motor')?'relayc':'switch';label=c.type==='relay'?`${c.name}: contacts ${p}→${q}`:`${c.name}: ${byId[c.id].pins.find(x=>x.id===p).label}→${byId[c.id].pins.find(x=>x.id===q).label} contact`}
+  else if(k==='k'){t='relayk';label=`${c.name}: coil ${p}–${q}`}
+  else{t=c.type==='ecu'?'ecu':'module';label=`${c.name}: ${p} driver`}
+  ELI[el]={t,label:kn?.label||label,comp:c.id,k,cond,need,known:kn?.t?kn:null,p,q};
+ }
+ if(c.bond)addE({a:c.id+'.'+(c.type==='negc'?'a':'g'),b:'#'+c.bond,el:c.id,k:'c',comp:c.id});
+}
+addE({a:'#ENG',b:'#BODY',el:'BSTRAP',k:'c',comp:'BSTRAP'});
+ELI.BSTRAP.label='Engine-to-body ground strap';
+const COND=new Set(['w','c','s','e']);
+function bfs(start,skip){const par=new Map([[start,-1]]),q=[start];for(let h=0;h<q.length;h++){const n=q[h];for(const i of ADJ.get(n)||[]){const e=E[i];if(!COND.has(e.k)||e.el===skip)continue;const m=e.a===n?e.b:e.a;if(!par.has(m)){par.set(m,i);q.push(m)}}}return par}
+const HOT0=bfs('BAT.P'),GND0=bfs('BAT.N');
+const chainCache=new Map();
+function chain(start,target){const key=start+'>'+target;if(chainCache.has(key))return chainCache.get(key);
+ const par=start==='BAT.P'?HOT0:GND0;let res=null;
+ if(par.has(target)){const path=[];let n=target;while(par.get(n)!==-1){const e=E[par.get(n)];path.push(e.el);n=e.a===n?e.b:e.a}
+  const els=[...new Set(path.reverse())];res={els,crit:new Set(els.filter(el=>!bfs(start,el).has(target)))}}
+ chainCache.set(key,res);return res}
+
+/* ================= state ================= */
+const DEF={key:'ON',run:false,gear:'P',light:'HEAD',beam:'LO',horn:false,brake:false,live:true,fsim:true};
+let S={...DEF},marks={STARTER:{st:'bad',sym:'dead'},HL_L:{st:'ok'}},sel=null,tab='diag',thru=false,V={k:.3,x:0,y:0},example=true;
+
+/* ================= simulation ================= */
+let SIM={hot:new Set(),gnd:new Set(),coil:new Set(),ecu:false,on:new Set()};
+function condOK(e,coil,ecu,hot){
+ const c=e.cond;if(!c)return true;
+ if(c.startsWith('key:'))return c.slice(4).split(',').includes(S.key);
+ const run=S.run&&(S.key==='ON');
+ switch(c){case'pn':return S.gear!=='D';case'self':return [...coil].some(k=>k.startsWith(e.comp+':'));
+  case'ecu:FC':return ecu&&(hot.has('ECU.STA')||run);case'ecu:FPR':return ecu&&hot.has('ECU.STA');case'ecu:IGT':return ecu&&(hot.has('ECU.STA')||run);
+  case'charge':return !run&&hot.has('ALT.IG');case'light:TH':return S.light!=='OFF';case'light:H':return S.light==='HEAD';
+  case'beam:LO':return S.light==='HEAD'&&S.beam==='LO';case'beam:HI':return S.light==='HEAD'&&S.beam==='HI';case'horn':return S.horn;case'brake':return S.brake}
+ return false}
+function isOpen(e){if(!S.fsim)return false;const m=marks[e.el]||marks[e.comp];return (marks[e.el]?.st==='bad')||(e.k!=='w'&&marks[e.comp]?.st==='bad')}
+function simulate(){
+ let coil=new Set(),ecu=false,hot,gnd;
+ for(let it=0;it<10;it++){
+  const act=e=>!isOpen(e)&&(e.k==='w'||e.k==='c'||((e.k==='s'||e.k==='e')&&condOK(e,coil,ecu,hot||new Set())));
+  const flood=s=>{const v=new Set([s]),q=[s];for(let h=0;h<q.length;h++){for(const i of ADJ.get(q[h])||[]){const e=E[i];if(!act(e))continue;const m=e.a===q[h]?e.b:e.a;if(!v.has(m)){v.add(m);q.push(m)}}}return v};
+  hot=flood('BAT.P');gnd=flood('BAT.N');
+  const nc=new Set();let ne=false;
+  for(const e of E){if(e.k!=='k'&&e.k!=='L')continue;if(isOpen(e))continue;const en=(hot.has(e.a)&&gnd.has(e.b))||(hot.has(e.b)&&gnd.has(e.a));if(!en)continue;if(e.k==='k')nc.add(e.el);if(e.comp==='ECU')ne=true}
+  const same=nc.size===coil.size&&[...nc].every(x=>coil.has(x))&&ne===ecu;coil=nc;ecu=ne;if(same)break}
+ const on=new Set();for(const e of E){if(e.k==='L'&&!isOpen(e)&&((hot.has(e.a)&&gnd.has(e.b))||(hot.has(e.b)&&gnd.has(e.a))))on.add(e.comp)}
+ SIM={hot,gnd,coil,ecu,on}}
+
+/* ================= rendering ================= */
+const world=$('#world'),svg=$('#map');
+function icon(c){
+ const cx=c.x+c.w/2,cy=c.y+(c.h-14)/2,r=Math.min(c.w,c.h-14)/2-4;
+ switch(c.type){
+ case'battery':return`<path class="ic" d="M${cx-18} ${cy-10}v20M${cx-8} ${cy-5}v10M${cx+2} ${cy-10}v20M${cx+12} ${cy-5}v10"/>`;
+ case'fuse':case'fl':return`<path class="ic" d="M${cx-12} ${c.y+12}c4 -8 8 -8 12 0s8 8 12 0"/>`;
+ case'relay':return`<rect class="ic" x="${c.x+12}" y="${cy-12}" width="18" height="24"/><path class="ic" d="M${c.x+12} ${cy+12}l18 -24M${c.x+44} ${cy+8}h10l16 -10M${c.x+74} ${cy+8}h10"/><circle class="icf" cx="${c.x+54}" cy="${cy+8}" r="2"/><circle class="icf" cx="${c.x+74}" cy="${cy+8}" r="2"/>`;
+ case'switch':return`<path class="ic" d="M${cx-24} ${cy+6}h12l20 -12M${cx+12} ${cy+6}h12"/><circle class="icf" cx="${cx-12}" cy="${cy+6}" r="2.2"/><circle class="icf" cx="${cx+12}" cy="${cy+6}" r="2.2"/>`;
+ case'lamp':case'lamp2':return`<circle class="glow" cx="${cx}" cy="${cy}" r="${r+3}"/><circle class="ic" cx="${cx}" cy="${cy}" r="${r}"/><path class="ic" d="M${cx-r*.7} ${cy-r*.7}L${cx+r*.7} ${cy+r*.7}M${cx+r*.7} ${cy-r*.7}L${cx-r*.7} ${cy+r*.7}"/>`;
+ case'motor':return`<circle class="glow" cx="${cx}" cy="${cy}" r="${r+3}"/><circle class="ic" cx="${cx}" cy="${cy}" r="${r}"/><text x="${cx}" y="${cy+5}" style="font-size:15px">M</text>`;
+ case'alt':return`<circle class="ic" cx="${cx}" cy="${cy}" r="${r-6}"/><path class="ic" d="M${cx-12} ${cy}c4 -8 8 -8 12 0s8 8 12 0"/>`;
+ case'horn':return`<circle class="glow" cx="${cx}" cy="${cy}" r="${r+3}"/><path class="ic" d="M${cx-14} ${cy-4}h8l14 -9v26l-14 -9h-8z"/>`;
+ case'coil':return`<circle class="glow" cx="${cx}" cy="${cy}" r="${r+3}"/><path class="ic" d="M${cx-24} ${cy}${' a6 6 0 0 1 12 0'.repeat(4)}"/>`;
+ case'res':return`<path class="ic" d="M${c.x+8} ${c.y+13}h12l4 -6l8 12l8 -12l8 12l8 -12l8 12l4 -6h12"/>`;
+ case'sensor':return`<circle class="ic" cx="${cx}" cy="${cy}" r="${r}"/><path class="ic" d="M${cx-10} ${cy}c3 -8 7 -8 10 0s7 8 10 0"/>`;
+ case'module':return`<path class="ic" d="M${c.x+c.w/2-10} ${c.y}a10 10 0 0 0 20 0"/>`;
+ case'negc':case'strap':return`<path class="ic" d="M${cx-12} ${cy+2}h24M${cx-8} ${cy+7}h16M${cx-4} ${cy+12}h8"/>`;
+ }return''}
+function compSvg(c){
+ if(c.type==='splice')return`<g class="c" data-c="${c.id}"><circle cx="${c.x}" cy="${c.y}" r="11" fill="transparent"/><circle class="pn" cx="${c.x}" cy="${c.y}" r="5"/></g>`;
+ if(c.type==='bus')return`<g class="c" data-c="${c.id}"><rect class="bus" x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="2"/><text x="${c.x+12}" y="${c.y-8}" style="text-anchor:start">Battery + bus (engine-room relay box)</text></g>`;
+ if(c.type==='ground'){const x=c.x+15,y=c.y;return`<g class="c" data-c="${c.id}"><rect class="bx" x="${c.x}" y="${c.y}" width="30" height="30" style="fill:transparent;stroke:transparent"/><path class="ic" d="M${x} ${y}v10M${x-13} ${y+10}h26M${x-8} ${y+16}h16M${x-3} ${y+22}h6"/><text class="tag b" x="${x}" y="${y+40}">Faulty</text><text class="tag o" x="${x}" y="${y+40}">Works</text></g>`}
+ let h=`<g class="c" data-c="${c.id}"><rect class="bx" x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="${c.type==='fl'?2:6}" ${c.type==='fl'?'style="stroke-width:2.6"':''}/>`;
+ h+=icon(c);
+ const small=c.type==='fuse'||c.type==='fl';
+ h+=`<text x="${c.x+c.w/2}" y="${small?c.y+c.h-6:c.type==='res'?c.y-6:c.y+c.h-8}" ${small?'style="font-size:10.5px"':''}>${esc(c.tag??c.name)}</text>`;
+ if(c.type==='ecu'||c.type==='module')h+=`<text x="${c.x+c.w/2}" y="${c.y+c.h/2}" style="font-size:${c.type==='ecu'?18:12}px">${c.type==='ecu'?'1FZ-FE':''}</text>`;
+ for(const p of c.pins){const pt=pinPos(c,p);if(!pt)continue;h+=`<circle class="pn" cx="${pt[0]}" cy="${pt[1]}" r="2.6"/>`;
+  if(!small&&p.label&&c.type!=='negc'){const tx=pt[0]+(p.side==='l'?-4:4),ty=pt[1]+(p.side==='b'?12:-4);h+=`<text class="pl" x="${tx}" y="${ty}" style="text-anchor:${p.side==='l'?'end':'start'}">${esc(p.label)}</text>`}}
+ h+=`<text class="tag b" x="${c.x+c.w/2}" y="${c.y-16}">Faulty</text><text class="tag o" x="${c.x+c.w/2}" y="${c.y-16}">Works</text></g>`;return h}
+function wireSvg(x){
+ const pts=route(x),d='M'+pts.map(p=>p.join(' ')).join('L'),code=colOf(x);
+ const[b,s]=code.split('-'),base=WC[b]?.[0]||'#888',st=s&&WC[s]?.[0];
+ const cls=code==='CABLE'?'cable':code==='RB'?'rb':code==='CASE'?'cs':'';
+ let li=0,lb=0;for(let i=1;i<pts.length;i++){const l=Math.abs(pts[i][0]-pts[i-1][0])+Math.abs(pts[i][1]-pts[i-1][1]);if(l>lb){lb=l;li=i}}
+ const mx=(pts[li][0]+pts[li-1][0])/2,my=(pts[li][1]+pts[li-1][1])/2,hor=pts[li][1]===pts[li-1][1];
+ return`<g class="w ${cls}" data-w="${x.id}"><path class="halo" d="${d}"/><path class="sel" d="${d}"/><path class="case" d="${d}"/><path class="base" d="${d}" style="stroke:${cls?'':base}"/>${st&&!cls?`<path class="stripe" d="${d}" style="stroke:${st}"/>`:''}<path class="mk" d="${d}"/><path class="hit" d="${d}"/>${cls==='rb'?'':`<text class="wl" x="${hor?mx:mx+6}" y="${hor?my-5:my}" ${hor?'text-anchor="middle"':''}>${esc(code==='CABLE'?'cable':code==='CASE'?'case':code)}</text>`}</g>`}
+function render(){
+ let h=`<rect x="-400" y="-400" width="${WORLD.w+800}" height="${WORLD.h+800}" fill="url(#gp)"/>`;
+ for(const[t,x,y,ww,hh]of FRAMES)h+=`<g class="fr"><rect x="${x}" y="${y}" width="${ww}" height="${hh}" rx="10"/><text class="ft" x="${x+10}" y="${y+hh-10}">${t}</text></g>`;
+ h+=WIRES.map(wireSvg).join('')+C.map(compSvg).join('')+FRAMES.map(([t,x,y,ww,hh,sh])=>`<text class="ftb" x="${x+ww/2}" y="${y+hh/2}">${sh}</text>`).join('')+'<g id="bdg"></g>';
+ world.innerHTML=h;paint()}
+
+/* ================= view ================= */
+function apply(){world.setAttribute('transform',`translate(${V.x} ${V.y}) scale(${V.k})`);
+ svg.classList.toggle('lod0',V.k<.4);svg.classList.toggle('lod2',V.k>=.95);
+ for(const t of world.querySelectorAll('.ftb'))t.style.fontSize=(15/V.k)+'px';
+ $('#zoomv').textContent=Math.round(V.k*100)+'%';snap()}
+function fit(){const r=svg.getBoundingClientRect();const k=Math.min(r.width/(WORLD.w+40),r.height/(WORLD.h+40));V={k,x:(r.width-WORLD.w*k)/2,y:(r.height-WORLD.h*k)/2};apply()}
+function zoomAt(f,px,py){const k=Math.max(.08,Math.min(4,V.k*f));f=k/V.k;V.x=px-(px-V.x)*f;V.y=py-(py-V.y)*f;V.k=k;apply()}
+function centerOn(x,y,k){const r=svg.getBoundingClientRect();V.k=Math.max(V.k,k||1);V.x=r.width/2-x*V.k;V.y=r.height/2-y*V.k;apply()}
+const ptrs=new Map();let drag=null,downT=null,moved=false,pinch=null;
+svg.addEventListener('pointerdown',e=>{svg.focus({preventScroll:true});ptrs.set(e.pointerId,[e.clientX,e.clientY]);svg.setPointerCapture(e.pointerId);
+ if(ptrs.size===1){drag=[e.clientX,e.clientY,V.x,V.y];moved=false;downT=e.target.closest('[data-w],[data-c]')}
+ else if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:V.k};moved=true}});
+svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptrs.size===2&&pinch){const[a,b]=[...ptrs.values()],r=svg.getBoundingClientRect();const d=Math.hypot(a[0]-b[0],a[1]-b[1]);zoomAt(pinch.k*d/pinch.d/V.k,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top)}
+ else if(drag){const dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(Math.abs(dx)+Math.abs(dy)>5){moved=true;svg.classList.add('drag')}if(moved){V.x=drag[2]+dx;V.y=drag[3]+dy;apply()}}});
+const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);svg.classList.remove('drag');
+ if(ptrs.size===0){if(!moved&&e.type==='pointerup'){if(downT){const t=downT.dataset;select(t.w?{k:'w',id:t.w}:{k:'c',id:t.c})}else select(null)}drag=null;pinch=null}
+ else if(ptrs.size===1){const[a]=[...ptrs.values()];drag=[a[0],a[1],V.x,V.y];pinch=null}};
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+svg.addEventListener('keydown',e=>{const r=svg.getBoundingClientRect(),s=60;let hit=true;
+ if(e.key==='ArrowLeft')V.x+=s;else if(e.key==='ArrowRight')V.x-=s;else if(e.key==='ArrowUp')V.y+=s;else if(e.key==='ArrowDown')V.y-=s;
+ else if(e.key==='+'||e.key==='=')return zoomAt(1.25,r.width/2,r.height/2);else if(e.key==='-')return zoomAt(.8,r.width/2,r.height/2);else if(e.key==='0')return fit();else if(e.key==='Escape')return select(null);else hit=false;
+ if(hit){e.preventDefault();apply()}});
+$('#zin').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(1.4,r.width/2,r.height/2)};
+$('#zout').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(1/1.4,r.width/2,r.height/2)};
+$('#zfit').onclick=fit;
+
+/* ================= nets & selection ================= */
+const SPL=new Set(['splice','bus','battery']);
+function net(start,through){
+ const v=new Set([start]),q=[start],ws=new Set(),cs=new Set();
+ for(let h=0;h<q.length;h++){for(const i of ADJ.get(q[h])||[]){const e=E[i];let ok=e.k==='w'||(e.k==='c'&&SPL.has(byId[e.comp]?.type));
+  if(through)ok=ok||(e.k==='c'&&!['ground','negc','strap'].includes(byId[e.comp]?.type))||e.k==='s';
+  if(!ok)continue;if(e.k==='w')ws.add(e.el);const m=e.a===q[h]?e.b:e.a;if(!v.has(m)){v.add(m);q.push(m)}}}
+ for(const n of v)if(!n.startsWith('#'))cs.add(nodeComp(n));return{nodes:v,ws,cs}}
+function related(){
+ if(!sel)return null;
+ if(sel.k==='w'){const n=net(byW[sel.id].a,thru);return{ws:n.ws,cs:n.cs,nodes:n.nodes}}
+ const c=byId[sel.id],ws=new Set(),cs=new Set([c.id]);
+ for(const p of c.pins)for(const i of ADJ.get(c.id+'.'+p.id)||[]){const e=E[i];if(e.k!=='w')continue;ws.add(e.el);cs.add(nodeComp(e.a));cs.add(nodeComp(e.b))}
+ return{ws,cs}}
+function select(s,center){sel=s;if(s)tab='det';paint();panel();
+ if(center&&s){if(s.k==='w'){const p=route(byW[s.id]);const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);centerOn((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2,1)}else{const c=byId[s.id];centerOn(c.x+c.w/2,c.y+c.h/2,1.1)}}}
+function paint(){
+ if(S.live)simulate();
+ const R=related();
+ world.classList.toggle('dim',!!R);
+ for(const g of world.querySelectorAll('.w')){const id=g.dataset.w,x=byW[id];
+  g.classList.toggle('hl',!!R&&R.ws.has(id));g.classList.toggle('cur',sel?.k==='w'&&sel.id===id);
+  g.classList.toggle('hot',S.live&&SIM.hot.has(x.a)&&!(SIM.gnd.has(x.a)));g.classList.toggle('bad',marks[id]?.st==='bad')}
+ for(const g of world.querySelectorAll('.c')){const id=g.dataset.c;
+  g.classList.toggle('hl',!!R&&R.cs.has(id));g.classList.toggle('cur',sel?.k==='c'&&sel.id===id);
+  g.classList.toggle('on',S.live&&SIM.on.has(id));g.classList.toggle('bad',marks[id]?.st==='bad');g.classList.toggle('ok',marks[id]?.st==='ok')}
+ badges();ctlSync();snap()}
+
+/* ================= diagnosis ================= */
+const PRI={fuse:.8,fl:.4,res:.3,splice:.3,bus:.08,ground:.75,strap:.55,battery:.6,wire:.25,relayc:.6,relayk:.35,switch:.6,ecu:.12,module:.3,load:.7,pin:.45,sensor:.4};
+const MOD={dead:{fuse:1.6,fl:1.3,relayc:1.3,relayk:1.2,load:1.2,ground:1.1,pin:.9,wire:.9},
+ inter:{fuse:.25,fl:.3,relayc:1.4,switch:1.6,pin:1.9,ground:1.6,wire:1.4,splice:1.4,strap:1.2,relayk:.7},
+ weak:{fuse:.08,fl:.5,relayc:1.7,switch:1.7,pin:1.7,ground:2.2,strap:2.2,battery:2.2,wire:.7,ecu:.2,module:.4,relayk:.3,load:1.1},
+ blows:{fuse:.02,fl:.05,wire:2.6,load:1.8,pin:.9,splice:1.1,relayc:.1,relayk:.8,switch:.3,ground:.02,strap:.02,battery:.02,ecu:.3,module:.6,sensor:.1,bus:.02,res:.4},
+ stuck:{relayc:2.2,switch:2,ecu:1.3,module:1.2,wire:1.2,fuse:.02,fl:.02,ground:.05,strap:.05,battery:.02,load:.3,pin:.3,relayk:.3,splice:.2,res:.1,sensor:.1,bus:.02}};
+const SYM={dead:'Does not work at all',inter:'Works sometimes (intermittent)',weak:'Weak, slow or dim',blows:'Blows its fuse',stuck:'Stays on / will not switch off'};
+const SYMWHY={dead:'A dead circuit is usually an open: blown fuse, failed relay or switch contact, broken wire or a lost ground.',inter:'Intermittent faults are mostly loose or corroded terminals, worn switch contacts and chafed wires that open with heat or vibration.',weak:'Weak, slow or dim points to extra resistance: corroded grounds, worn contacts, poor terminals, or a weak battery.',blows:'A blown fuse means a short to ground somewhere after that fuse: a chafed wire, a shorted part, or a pinched terminal.',stuck:'Something that will not switch off usually has welded relay contacts, a stuck switch, or a control wire shorted to ground.'};
+const CONDTXT={'key:ACC,ON':'key at ACC or ON','key:ON,START':'key ON','key:START':'key in START',pn:'shifter in P or N','light:TH':'light switch at TAIL or HEAD','light:H':'light switch at HEAD','beam:LO':'low beam','beam:HI':'high beam',horn:'horn pressed',brake:'brake pedal pressed'};
+const nameOf=id=>byW[id]?('wire '+colOf(byW[id])+' ('+byW[id].name+')'):(byId[id]?.name||id);
+function depsOf(id){
+ const out=new Map(),seen=new Set();
+ const add=(el,crit,depth,role)=>{const o=out.get(el);if(!o)out.set(el,{crit,depth,roles:[role]});else{o.crit=o.crit||crit;o.depth=Math.min(o.depth,depth);if(!o.roles.includes(role))o.roles.push(role)}};
+ const conn=(cid,depth,role)=>{if(PLUG.has(byId[cid]?.type)){add('conn:'+cid,true,depth,role);ELI['conn:'+cid]??={t:'pin',label:`Connector and terminals at ${byId[cid].name}`,comp:cid}}};
+ function chainAdd(res,depth,role){if(!res)return;for(const el of res.els){add(el,res.crit.has(el),depth,role);const inf=ELI[el];if(!inf)continue;
+  if(inf.k&&inf.k!=='c')conn(inf.comp,depth,role);
+  if(inf.k==='s'&&inf.cond==='self')coilDeps(inf.comp,depth+1);
+  if(inf.k==='e'){modDeps(inf.comp,depth+1);(inf.need||[]).forEach(n=>needDeps(inf.comp,n,depth+1))}}}
+ function pinChains(cid,depth,who){const c=byId[cid];for(const p of c.pins){const n=cid+'.'+p.id;if(HOT0.has(n))chainAdd(chain('BAT.P',n),depth,`In the supply to ${who}`);else if(GND0.has(n))chainAdd(chain('BAT.N',n),depth,`In the ground path of ${who}`)}}
+ function linkChains(cid,l,depth,who){for(const p of [l[0],l[1]]){const n=cid+'.'+p;if(HOT0.has(n))chainAdd(chain('BAT.P',n),depth,`In the supply to ${who}`);else if(GND0.has(n))chainAdd(chain('BAT.N',n),depth,`In the ground path of ${who}`)}}
+ function coilDeps(cid,depth){if(seen.has('k'+cid)||depth>4)return;seen.add('k'+cid);const c=byId[cid];
+  for(const l of c.links.filter(l=>l[2]==='k')){const el=`${cid}:${l[0]}-${l[1]}`;add(el,true,depth,`Coil that switches the ${c.tag||c.name}`);linkChains(cid,l,depth,`${c.tag||c.name} coil`)}}
+ function modDeps(cid,depth){if(seen.has('m'+cid)||depth>4)return;seen.add('m'+cid);const c=byId[cid];
+  for(const l of c.links){if(l[2]==='L'){add(cid,true,depth,`${c.tag}, which drives this circuit`);linkChains(cid,l,depth,c.tag||c.name)}if(l[2]==='e'){add(`${cid}:${l[0]}-${l[1]}`,true,depth,`${c.tag} output that drives this circuit`);const n=cid+'.'+l[1];if(GND0.has(n))chainAdd(chain('BAT.N',n),depth,`In the ground path of ${c.tag}`)}}
+  conn(cid,depth,`Wiring of the ${c.tag}`)}
+ function needDeps(cid,pin,depth){if(depth>4)return;const n=cid+'.'+pin,who=byId[cid].tag||byId[cid].name;
+  if(HOT0.has(n)){chainAdd(chain('BAT.P',n),depth,`In the ${pin} signal to ${who}`);return}
+  const v=new Set([n]),q=[n];for(let h=0;h<q.length;h++){for(const i of ADJ.get(q[h])||[]){const e=E[i];if(!(e.k==='w'||(e.k==='c'&&byId[e.comp]?.type==='splice')))continue;if(e.k==='w')add(e.el,true,depth,`In the ${pin} signal to ${who}`);const m=e.a===q[h]?e.b:e.a;if(!v.has(m)){v.add(m);q.push(m)}}}
+  for(const m of v){const oc=nodeComp(m);if(oc===cid||byId[oc].type==='splice')continue;modDeps(oc,depth+1);add(oc,true,depth+1,`Source of the ${pin} signal for ${who}`);for(const nn of byId[oc].outs?.[nodePin(m)]||[])needDeps(oc,nn,depth+1)}}
+ if(byW[id]){const x=byW[id];add(id,true,0,'The wire itself');for(const n of[x.a,x.b]){if(HOT0.has(n)){chainAdd(chain('BAT.P',n),0,'In the supply to this wire');break}if(GND0.has(n)){chainAdd(chain('BAT.N',n),0,'In the ground path of this wire');break}}}
+ else{const c=byId[id],who=c.tag||c.name;seen.add('m'+id);
+  for(const l of c.links){const el=(l[2]==='c'||l[2]==='L')?id:`${id}:${l[0]}-${l[1]}`;add(el,true,0,'Part of the faulty item itself');if(l[2]==='s'&&l[3]==='self')coilDeps(id,1);if(l[2]==='e')(l[4]||[]).forEach(n=>needDeps(id,n,1))}
+  if(TYPEMAP[c.type])add(id,true,0,'Part of the faulty item itself');
+  conn(id,0,'The faulty item\'s own connector');pinChains(id,0,who)}
+ add('BAT',true,1,'Feeds every circuit');
+ return out}
+function condsFor(deps){const s=new Set();for(const[el,d]of deps){const i=ELI[el];if(i?.k==='s'&&i.cond&&i.cond!=='self'&&d.crit)s.add(i.cond)}return[...s]}
+function testFor(el,inf,cond){
+ const when=cond.length?cond.map(c=>CONDTXT[c]).join(', '):'circuit switched on';
+ switch(inf.t){
+ case'fuse':return`Pull it and check it with an ohmmeter, or leave it in and, with ${when}, check for 12 V on both test points on top of the fuse.`;
+ case'fl':return`Check continuity across the link with the battery disconnected. Also look for a swollen or soft spot in the link and corrosion at its bolts.`;
+ case'ground':return`Voltage-drop test with ${when}: meter between this ground terminal and the battery − post. More than about 0.2 V means a bad ground. Clean the bolt, the eyelet and the paint under it.`;
+ case'strap':return`Voltage-drop test while the load runs (crank the engine for cable faults): meter across each end of the strap or cable. More than about 0.3 V means clean or replace it.`;
+ case'battery':return`Check resting voltage (about 12.6 V is full). For a crank fault, do a load test or watch voltage while cranking; it should stay above about 9.6 V.`;
+ case'wire':{const x=byW[inf.wire];return`Disconnect both ends (${pinTxt(x.a)} and ${pinTxt(x.b)}). Continuity end to end should be under 1 Ω, and there should be no continuity to ground. Flex the harness while you watch the meter.`}
+ case'relayc':return el==='STARTER:30-M'?`With key in START, measure voltage at terminal 50 (should be over 10 V) and at the motor strap. If 50 has voltage, terminal 30 has voltage and the motor gets nothing, the solenoid contacts are worn.`:`With ${when}: input contact should have 12 V, and the output should be within 0.2 V of it when the relay clicks. Swap in a known good relay of the same type.`;
+ case'relayk':return`Remove the relay and measure coil resistance; compare with the factory manual. Then check 12 V on the coil feed and a good path to ground on the other coil pin with ${when}.`;
+ case'switch':return`Voltage-drop test across the contact with ${when}: more than about 0.3 V means worn contacts. Also back-probe the input and output pins.`;
+ case'load':return`Feed the part directly with a fused jumper from the battery and a jumper to ground. If it works that way, the fault is in its wiring or control, not the part.`;
+ case'ecu':return`Check the ECU's +B (12 V with key ON) and its E1/E01 grounds (under 0.1 V drop) first. An ECU fault is rare compared with its power, grounds and inputs.`;
+ case'module':return`Check its power and ground, then its input signal (a test light or logic probe on the trigger wire while cranking).`;
+ case'sensor':return`Unplug it and measure pickup resistance; compare with the factory manual. Check the signal wires for continuity to the ECU.`;
+ case'pin':return`Unplug it and look for green corrosion, pushed-back or spread terminals, and broken locks. Then do a wiggle test with a meter on the circuit.`;
+ case'splice':return`Splices are inside the harness tape. Measure voltage on the wires either side of it; if one side has power and the other does not, open the harness at that spot.`;
+ case'res':return`Measure its resistance (compare with the factory manual) and inspect its connector for heat damage.`;
+ }return''}
+function pinTxt(n){const c=byId[nodeComp(n)],p=pinObj(n);return c.type==='splice'?c.name.toLowerCase():`${c.tag||c.name} pin ${p.label||p.id}`}
+function diagnose(){
+ const bad=Object.entries(marks).filter(([,m])=>m.st==='bad'),ok=Object.entries(marks).filter(([,m])=>m.st==='ok');
+ if(!bad.length)return null;
+ const B=bad.map(([id,m])=>({id,sym:m.sym||'dead',deps:depsOf(id)})),O=ok.map(([id])=>({id,deps:depsOf(id)}));
+ for(const t of B)if(t.sym==='blows'){
+  /* only the part of the supply after the protecting fuse, plus everything else fed by that fuse, can blow it */
+  t.allow=new Set();const self=t.deps;for(const[el,d]of self)if(d.depth===0&&/itself|own connector/.test(d.roles.join()))t.allow.add(el);
+  const pins=byW[t.id]?[byW[t.id].a]:byId[t.id].pins.map(p=>t.id+'.'+p.id);
+  for(const n of pins){if(!HOT0.has(n))continue;const ch=chain('BAT.P',n);if(!ch)continue;let fi=-1;ch.els.forEach((el,k)=>{if(['fuse','fl'].includes(ELI[el]?.t))fi=k});if(fi<0)continue;
+   const fz=ch.els[fi],fc=byId[fz];t.fuse=fc.tag||fc.name;ch.els.slice(fi+1).forEach(x=>t.allow.add(x));
+   for(const e of E){if((e.k!=='L'&&e.k!=='k')||e.comp===t.id)continue;const fn=[e.a,e.b].find(m=>HOT0.has(m));if(!fn)continue;const c2=chain('BAT.P',fn);if(!c2?.crit.has(fz))continue;
+    const role=`Also fed by the ${t.fuse} fuse: a short here blows the same fuse`;const k2=c2.els.indexOf(fz);
+    for(const x of[e.el,...c2.els.slice(k2+1)]){t.allow.add(x);if(!t.deps.has(x))t.deps.set(x,{crit:true,depth:1,roles:[role]})}}}}
+ const cand=new Map();
+ for(const t of B)for(const[el,d]of t.deps){const inf=ELI[el];if(!inf)continue;
+  let s=(PRI[inf.t]??.3)*(MOD[t.sym][inf.t]??1)*(d.crit?1:.3)*(.72**d.depth)*(inf.known?.b||1);
+  if(t.allow&&!t.allow.has(el))s*=.03;
+  if(!cand.has(el))cand.set(el,{el,inf,per:[],roles:[],crit:true});const c=cand.get(el);c.per.push({t,s,d});c.crit=c.crit&&d.crit;}
+ const F=B.length,list=[];
+ for(const c of cand.values()){const cover=c.per.length;let s=c.per.reduce((a,b)=>a+b.s,0)/F*(cover===F?1:.45)*(1+.5*(cover-1));
+  c.ex=[];for(const o of O){const d=o.deps.get(c.el);if(d&&d.crit){const weak=c.per.some(p=>p.t.sym==='weak'||p.t.sym==='inter')&&['battery','strap','ground'].includes(c.inf.t);s*=weak?.5:.12;c.ex.push(o.id)}}
+  c.s=s;c.cover=cover;list.push(c)}
+ const tot=list.reduce((a,b)=>a+b.s,0)||1;list.forEach(c=>c.pct=c.s/tot*100);list.sort((a,b)=>b.s-a.s);
+ return{B,O,list,conds:[...new Set(B.flatMap(t=>condsFor(t.deps)))]}}
+let DX=null;
+function badges(){const g=$('#bdg');if(!g)return;if(tab!=='diag'||!DX){g.innerHTML='';return}
+ g.innerHTML=DX.list.slice(0,6).map((c,i)=>{const p=elPos(c.el);return p?`<g class="bdg"><circle cx="${p[0]}" cy="${p[1]}" r="13"/><text x="${p[0]}" y="${p[1]}">${i+1}</text></g>`:''}).join('')}
+function elPos(el){const inf=ELI[el];if(!inf)return null;if(inf.wire){const p=route(byW[inf.wire]);let li=1,lb=0;for(let i=1;i<p.length;i++){const l=Math.abs(p[i][0]-p[i-1][0])+Math.abs(p[i][1]-p[i-1][1]);if(l>lb){lb=l;li=i}}return[(p[li][0]+p[li-1][0])/2,(p[li][1]+p[li-1][1])/2]}
+ const c=byId[inf.comp];if(!c)return null;if(inf.k==='s'&&inf.p&&c.type==='switch'){const a=pinPos(c,c.pins.find(x=>x.id===inf.p));if(a)return[a[0]+(c.pins.find(x=>x.id===inf.p).side==='b'?0:0),a[1]+(a[1]===c.y?16:-16)]}
+ return[c.x+c.w-4,c.y+4]}
+
+/* ================= panel ================= */
+const pane=$('#pane');
+function markCtl(id){const m=marks[id]||{};return`<h3>Is this working?</h3><div class="row mark">
+ <button class="btn n" data-mk="none" aria-pressed="${!m.st}">Not marked</button><button class="btn b" data-mk="bad" aria-pressed="${m.st==='bad'}">Faulty</button><button class="btn o" data-mk="ok" aria-pressed="${m.st==='ok'}">Works</button></div>
+ ${m.st==='bad'?`<p><label for="sym" class="mut">What does it do?</label><br><select id="sym">${Object.entries(SYM).map(([k,v])=>`<option value="${k}" ${m.sym===k?'selected':''}>${v}</option>`).join('')}</select></p><p><button class="btn pri" data-go="diag">See the fault theory</button></p>`:''}`}
+function liveTxt(node){if(!S.live)return'';const h=SIM.hot.has(node),g=SIM.gnd.has(node);return h&&g?'<span class="live h">short: hot and ground</span>':h?'<span class="live h">12 V</span>':g?'<span class="live">ground</span>':'<span class="live">no voltage</span>'}
+function swatch(code){const[b,s]=code.split('-');const bc=WC[b]?.[0]||'#999',sc=s?WC[s]?.[0]:null;return`<span class="sw" style="background:${sc?`repeating-linear-gradient(90deg,${bc} 0 7px,${sc} 7px 11px)`:bc}"></span>`}
+function wirePanel(x){
+ const code=colOf(x),n=net(x.a,thru);
+ const groups={};for(const nd of n.nodes){if(nd.startsWith('#'))continue;const c=byId[nodeComp(nd)];if(c.type==='splice'||c.type==='bus')continue;(groups[c.id]??=[]).push(pinObj(nd))}
+ return`<h2>${esc(x.name)}</h2><p>${swatch(code)}<b>${esc(code)}</b> — ${esc(colName(code))}${OVR[x.id]?' <span class="mut">(your correction)</span>':''}</p>
+ <p class="mut">From ${esc(pinTxt(x.a))} to ${esc(pinTxt(x.b))}. ${liveTxt(x.a)}</p>
+ <h3>Everything connected to it</h3>
+ <div class="row"><button class="btn" id="thru" aria-pressed="${thru}">${thru?'Showing whole circuit':'Showing this node only'}</button></div>
+ <p class="mut">${thru?'Followed through fuses, fusible links and switch or relay contacts (not through loads, coils or grounds).':'Same electrical node: this wire plus every wire joined to it by splices. Tap the button to follow through fuses and switches.'}</p>
+ <ul class="lst">${Object.entries(groups).map(([cid,ps])=>`<li><button class="lk" data-sel="c:${cid}">${esc(byId[cid].name)}</button><br><span class="mut">${ps.map(p=>esc((p.label||p.id)+(p.fn?': '+p.fn:''))).join('; ')}</span></li>`).join('')}</ul>
+ <p class="mut">${n.ws.size} wire${n.ws.size>1?'s':''} on this ${thru?'circuit':'node'} are highlighted on the diagram.</p>
+ ${markCtl(x.id)}
+ <h3>Correct the wire colour</h3><p class="mut">If your factory EWD shows a different code, type it (for example B-R) and save. It is kept in this browser.</p>
+ <div class="row"><input type="text" id="wcol" value="${esc(code)}" aria-label="Wire colour code" style="width:110px"><button class="btn" id="wsave">Save</button>${OVR[x.id]?'<button class="btn" id="wreset">Undo correction</button>':''}</div>`}
+function connFace(c){
+ const ps=c.pins.filter(p=>p.side!=='h'),n=ps.length,cols=Math.min(n,4),rows=Math.ceil(n/cols),cw=64,ch=64,W=cols*cw+24,H=rows*ch+30;
+ let h=`<svg viewBox="0 0 ${W} ${H}" width="${Math.min(W*1.3,330)}" role="img" aria-label="Connector face for ${esc(c.name)}"><rect x="2" y="12" width="${W-4}" height="${H-14}" rx="8" fill="var(--box)" stroke="var(--ink)" stroke-width="2"/><rect x="${W/2-18}" y="2" width="36" height="12" rx="3" fill="var(--box)" stroke="var(--ink)" stroke-width="2"/>`;
+ ps.forEach((p,i)=>{const x=14+(i%cols)*cw,y=22+Math.floor(i/cols)*ch;const wi=(ADJ.get(c.id+'.'+p.id)||[]).map(j=>E[j]).find(e=>e.k==='w');const code=wi?colOf(byW[wi.el]):'';const[b,s]=code.split('-');const bc=WC[b]?.[0]||'none',sc=s&&WC[s]?.[0];
+  h+=`<g ${wi?`data-sel="w:${wi.el}" style="cursor:pointer"`:''}><rect x="${x+12}" y="${y}" width="28" height="28" rx="4" fill="${wi?bc:'var(--grid)'}" stroke="var(--case)" stroke-width="2"/>${sc?`<path d="M${x+12} ${y+20}L${x+32} ${y}H${x+40}V${y+6}L${x+18} ${y+28}H${x+12}Z" fill="${sc}"/>`:''}<text x="${x+26}" y="${y+44}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(p.label||p.id)}</text><text x="${x+26}" y="${y+56}" text-anchor="middle" font-size="10" fill="var(--mut)">${esc(code)}</text></g>`});
+ return h+'</svg>'}
+function compPanel(c){
+ const rows=c.pins.filter(p=>p.side!=='h').map(p=>{const n=c.id+'.'+p.id;const ws=(ADJ.get(n)||[]).map(i=>E[i]).filter(e=>e.k==='w');
+  return`<tr><td><b>${esc(p.label||p.id)}</b><br><span class="mut">${esc(p.fn)}</span></td><td>${ws.map(e=>`<button class="lk" data-sel="w:${e.el}">${swatch(colOf(byW[e.el]))}${esc(colOf(byW[e.el]))}</button>`).join('<br>')||'<span class="mut">—</span>'}</td><td>${ws.map(e=>esc(pinTxt(e.a===n?e.b:e.a))).join('<br>')}${S.live?'<br>'+liveTxt(n):''}</td></tr>`}).join('');
+ let live='';if(S.live){const parts=[];if(SIM.on.has(c.id))parts.push('powered: on');for(const l of c.links.filter(l=>l[2]==='k'))parts.push(SIM.coil.has(`${c.id}:${l[0]}-${l[1]}`)?`coil ${l[0]}–${l[1]} energized`:`coil ${l[0]}–${l[1]} off`);if(parts.length)live=`<p>${parts.map(x=>`<span class="live ${/powered|energized/.test(x)?'h':''}">${x}</span>`).join(' ')}</p>`}
+ const plug=PLUG.has(c.type);
+ return`<h2>${esc(c.name)}</h2>${c.note?`<p>${esc(c.note)}</p>`:''}${live}
+ ${plug?`<h3>Connector</h3>${connFace(c)}<p class="mut">Cavities are drawn by terminal name, not in the real cavity order. Match by terminal name and wire colour against the connector view in the factory EWD.</p>`:''}
+ ${rows?`<h3>Pins</h3><table><thead><tr><th>Terminal</th><th>Wire</th><th>Goes to</th></tr></thead><tbody>${rows}</tbody></table>`:''}
+ ${c.type==='splice'?'<p class="mut">A splice is a joint inside the harness tape. It has no connector.</p>':''}
+ ${c.known?`<p class="warn">${esc(c.known.t)}</p>`:''}${c.links.map(l=>l[5]?.t).filter(Boolean).filter((t,i,a)=>a.indexOf(t)===i).map(t=>`<p class="warn">${esc(t)}</p>`).join('')}
+ ${markCtl(c.id)}`}
+function diagPanel(){
+ DX=diagnose();
+ const chips=Object.entries(marks).map(([id,m])=>`<span class="chip ${m.st==='bad'?'b':'o'}"><button class="lk" data-sel="${byW[id]?'w':'c'}:${id}">${esc(byW[id]?byW[id].name:(byId[id].tag||byId[id].name))}</button> ${m.st==='bad'?esc(SYM[m.sym||'dead'].toLowerCase()):'works'}<button data-unmark="${id}" aria-label="Remove mark">×</button></span>`).join('');
+ let h=`<h2>Fault theory</h2>${example?'<p class="mut">Example loaded: starter does not crank, low beams work. Clear it and mark your own parts.</p>':''}
+ <p class="mut">Tap a part or wire on the diagram, then mark it Faulty or Works. Each part marked Works rules out what it shares with the faulty parts.</p>
+ <div>${chips||'<span class="mut">Nothing marked yet.</span>'}</div><div class="row" style="margin-top:8px"><button class="btn" id="clr">Clear marks</button><button class="btn" id="ex">Load example</button></div>`;
+ if(!DX){pane.innerHTML=h+`<p class="theory">Mark at least one part or wire as Faulty to get a theory.</p>`;return}
+ const top=DX.list[0],F=DX.B.length,names=DX.B.map(t=>nameOf(t.id));
+ const single=top.cover===F&&F>1;
+ h+=`<div class="theory"><p><b>Most likely: ${esc(top.inf.label)}.</b> ${single?`It is the one part that ${esc(names.join(' and '))} all depend on, so a single fault here explains every symptom.`:F>1&&top.cover<F?`No single part explains all ${F} faults, so you may have more than one fault. Check the top item for ${esc(top.per.map(p=>nameOf(p.t.id)).join(', '))} first.`:''}</p>
+ <p>${esc(SYMWHY[DX.B[0].sym])}</p>
+ ${DX.conds.length?`<p>Recreate the fault with: <b>${DX.conds.map(c=>CONDTXT[c]).join(', ')}</b>. <button class="btn" id="setc">Set the live view to this</button></p>`:''}</div>
+ <p class="mut">Ranking is a rule-based estimate: how often each kind of part fails, how well it fits the symptom, and what your Works marks rule out. It is not a measured probability.</p>`;
+ h+=DX.list.slice(0,10).map((c,i)=>{const roles=[...new Set(c.per.flatMap(p=>p.d.roles))].slice(0,3);const cond=DX.conds;
+  return`<div class="cand"><header><span class="rank">${i+1}</span><div style="flex:1"><button class="lk" data-show="${esc(c.el)}">${esc(c.inf.label)}</button><div class="bar"><i style="width:${Math.max(2,c.pct/DX.list[0].pct*100)}%"></i></div></div><span class="mut">${c.pct.toFixed(0)}%</span></header>
+  <ul>${roles.map(r=>`<li>${esc(r)}.</li>`).join('')}
+  ${c.cover>1?`<li>Shared by ${c.cover} of your faulty items: a common cause.</li>`:''}
+  ${!c.crit?'<li>On one of two parallel paths: alone it would weaken, not kill, the circuit.</li>':''}
+  ${c.ex.length?`<li>Less likely: ${esc(c.ex.map(nameOf).join(', '))} works and also depends on it.</li>`:''}
+  ${c.inf.known?`<li>${esc(c.inf.known.t)}</li>`:''}</ul>
+  <div class="test"><b>Test:</b> ${esc(testFor(c.el,c.inf,cond))}</div></div>`}).join('');
+ pane.innerHTML=h}
+function dataPanel(){
+ const n=Object.keys(OVR).length;
+ pane.innerHTML=`<h2>About this diagram</h2>
+ <p class="warn"><b>Check before you probe or cut.</b> This is a schematic model I built for the 1996 US-market FZJ80 (1FZ-FE, automatic). It is not copied from Toyota's Electrical Wiring Diagram (EWD). Circuit logic follows Toyota practice for this engine, but wire colours, terminal names, fuse names, fuse ratings and ground locations are typical values, not verified for your truck.</p>
+ <h3>What is in it</h3><p>${C.filter(c=>c.type!=='splice').length} parts, ${WIRES.length} wires, ${C.filter(c=>c.type==='splice').length} splices: starting, charging, EFI power, fuel pump control, ignition, headlights, tail lights, horn and stop lights.</p>
+ <h3>What is not in it</h3><p>Fuse and fusible link ratings (read them from the box lid), connector codes and real cavity order, the A/C, wipers, power windows, gauges, cruise, ABS, lockers and the full ECU pin-out.</p>
+ <h3>How the fault theory works</h3><p>For each part you mark Faulty, it traces every path the part needs: battery feed, fuses, switch and relay contacts, relay coils and what drives them, ECU and sensor signals, and the ground return. It finds which items are single points of failure, weights them by part type and symptom, raises items shared by several faults, and lowers items that a working part also needs.</p>
+ <h3>Live voltage</h3><p>The controls at the top set key, gear, lights, horn and brake. Orange glow shows wires at battery voltage. With "Faults open circuit" on, parts and wires you mark Faulty are treated as open, so you can see what goes dead downstream.</p>
+ <h3>Your corrections</h3><p>${n?`${n} wire colour correction${n>1?'s':''} saved in this browser.`:'No corrections yet. Tap a wire to correct its colour.'}</p>
+ <div class="row"><button class="btn" id="copy">Copy corrections</button>${n?'<button class="btn" id="resetall">Remove all corrections</button>':''}</div><p class="mut" id="copymsg"></p>`}
+function panel(){
+ for(const b of $('#tabs').children)b.setAttribute('aria-selected',b.dataset.t===tab);
+ if(tab==='det'){if(!sel)pane.innerHTML=`<h2>Details</h2><p>Tap a wire to see everything connected to it. Tap a part to see its connector and pins.</p><p class="mut">Zoom in past 95% to see terminal names and wire colour codes on the diagram.</p>`;else pane.innerHTML=sel.k==='w'?wirePanel(byW[sel.id]):compPanel(byId[sel.id])}
+ else if(tab==='diag')diagPanel();else dataPanel();
+ badges();snap()}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;panel()}};
+pane.addEventListener('click',e=>{const t=e.target.closest('button,[data-sel]');if(!t)return;const d=t.dataset;
+ if(d.sel){const[k,id]=d.sel.split(':');select({k,id},true);return}
+ if(d.show){const inf=ELI[d.show];if(inf.wire)select({k:'w',id:inf.wire},true);else select({k:'c',id:inf.comp},true);return}
+ if(d.mk){const id=sel.id;example=false;if(d.mk==='none')delete marks[id];else marks[id]={st:d.mk,sym:marks[id]?.sym||'dead'};paint();panel();return}
+ if(d.go){tab=d.go;panel();return}
+ if(d.unmark){delete marks[d.unmark];example=false;paint();panel();return}
+ if(t.id==='thru'){thru=!thru;paint();panel()}
+ if(t.id==='clr'){marks={};example=false;paint();panel()}
+ if(t.id==='ex'){marks={STARTER:{st:'bad',sym:'dead'},HL_L:{st:'ok'}};example=true;paint();panel()}
+ if(t.id==='setc'){for(const c of DX.conds){if(c.startsWith('key:')){const ks=c.slice(4).split(',');S.key=ks.includes('START')?'START':ks.includes('ON')?'ON':ks[0]}if(c==='pn')S.gear='P';if(c==='light:TH'&&S.light==='OFF')S.light='TAIL';if(c==='light:H'||c.startsWith('beam'))S.light='HEAD';if(c==='beam:LO')S.beam='LO';if(c==='beam:HI')S.beam='HI';if(c==='horn')S.horn=true;if(c==='brake')S.brake=true}S.live=true;paint();panel()}
+ if(t.id==='wsave'){const v=$('#wcol').value.trim().toUpperCase();if(/^[A-Z]{1,2}(-[A-Z]{1,2})?$/.test(v)){if(v===byW[sel.id].col)delete OVR[sel.id];else OVR[sel.id]=v;saveOvr();render();panel()}}
+ if(t.id==='wreset'){delete OVR[sel.id];saveOvr();render();panel()}
+ if(t.id==='resetall'){OVR={};saveOvr();render();panel()}
+ if(t.id==='copy'){const txt=JSON.stringify(Object.fromEntries(Object.entries(OVR).map(([k,v])=>[byW[k].name+' ('+byW[k].a+' → '+byW[k].b+')',{model:byW[k].col,yours:v}])),null,2);
+  navigator.clipboard?.writeText(txt).then(()=>$('#copymsg').textContent='Copied.',()=>$('#copymsg').textContent='Copy was blocked. Here it is: '+txt).catch?.(()=>{})}
+});
+pane.addEventListener('change',e=>{if(e.target.id==='sym'){marks[sel.id].sym=e.target.value;example=false;snap()}});
+
+/* ================= controls ================= */
+function ctlSync(){for(const k of['key','gear','light','beam'])for(const b of $('#'+k).children)b.setAttribute('aria-pressed',b.textContent===S[k]);
+ for(const k of['run','horn','brake','live','fsim'])$('#'+k).setAttribute('aria-pressed',!!S[k])}
+for(const k of['key','gear','light','beam'])$('#'+k).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[k]=b.textContent;if(k==='key'&&S.key!=='ON')S.run=false;paint();if(tab==='det')panel()};
+for(const k of['run','horn','brake','live','fsim'])$('#'+k).onclick=()=>{S[k]=!S[k];if(k==='run'&&S.run)S.key='ON';paint();if(tab==='det')panel()};
+
+/* ================= search ================= */
+const IDX=[...C.filter(c=>c.type!=='splice').map(c=>({k:'c',id:c.id,t:c.name,s:c.type})),...WIRES.filter(x=>x.col!=='RB').map(x=>({k:'w',id:x.id,t:x.name,s:'wire '+x.col}))];
+$('#q').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();$('#hits').innerHTML=q?IDX.filter(i=>(i.t+' '+i.s).toLowerCase().includes(q)).slice(0,8).map(i=>`<li><button data-h="${i.k}:${i.id}">${esc(i.t)} <small>${esc(i.s)}</small></button></li>`).join(''):''});
+$('#hits').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[k,id]=b.dataset.h.split(':');$('#hits').innerHTML='';$('#q').value='';select({k,id},true)};
+
+/* ================= persistence across reloads ================= */
+let ready=false;
+function snap(){if(ready)window.claude?.hot?.snapshot?.(()=>({S,marks,sel,tab,thru,V,example}))}
+function start(d){d=d||{};if(d.S)S={...DEF,...d.S};if(d.marks)marks=d.marks;if('sel'in d)sel=d.sel;if(d.tab)tab=d.tab;if(d.thru)thru=d.thru;if('example'in d)example=d.example;
+ render();if(d.V){V=d.V;apply()}else{const r=svg.getBoundingClientRect();if(r.width<700){V.k=Math.min(.75,r.width/720);V.x=-0*V.k+4;V.y=(r.height-860*V.k)/2-212*V.k+20;apply()}else fit()}panel();ready=true;snap()}
+new ResizeObserver(()=>{if(ready)apply()}).observe(svg);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
