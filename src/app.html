@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FZJ80 wiring explorer</title>
+<meta name="claude:search" content="Interactive wiring diagram for a 1996 Toyota Land Cruiser 80 series (FZJ80, 1FZ-FE petrol, Australian right-hand drive). Pick a circuit page, pan and zoom the schematic, tap a wire to trace its whole circuit across pages, switch the key, lights, wipers, windows and locks to see live 12 V flow, and mark parts as faulty to get a ranked list of likely causes with tests. A workshop-manual style circuit explorer and fault-finding tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ecebe7,#0d1012);--paper:light-dark(#fbfbf9,#121619);--box:light-dark(#ffffff,#1a1f23);
+--ink:light-dark(#16181a,#e8ebee);--mut:light-dark(#5b6167,#9aa3ab);--line:light-dark(#d6d4ce,#283036);
+--panel:light-dark(#ffffff,#151a1d);--band:#17191b;--soft:light-dark(#f2f1ed,#1b2024);
+--acc:light-dark(#c8101c,#ff5058);--sel:light-dark(#0a5fd0,#5aa2ff);--hot:light-dark(#ff6a00,#ff9d3c);
+--ok:light-dark(#0b7a5a,#3cc99b);--bad:light-dark(#cf1f17,#ff5d52);--case:light-dark(#2e3338,#a9b2ba);
+--bx:light-dark(#2b3035,#a3adb6);
+--t-load:light-dark(#fff6d8,#2b2716);--t-sw:light-dark(#e8f0fb,#17222e);--t-fuse:light-dark(#fdeee2,#2c1f16);
+--t-mod:light-dark(#efe9fb,#221c2e);--t-sen:light-dark(#e6f4ec,#152519)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;
+ display:grid;grid-template:"top top top" auto "nav map side" minmax(0,1fr)/240px minmax(0,1fr) 390px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+header{grid-area:top;background:var(--band);color:#fff;display:flex;align-items:center;gap:12px;
+ padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));border-bottom:3px solid var(--acc)}
+header h1{font:700 26px/1.05 "Barlow Condensed",Barlow,sans-serif;margin:0;white-space:nowrap}
+header .sub{color:#b9c0c7;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#menu{display:none;background:none;border:1px solid #444b52;border-radius:8px;color:#fff;min-width:44px;min-height:40px;font-size:20px}
+.srch{margin-left:auto;position:relative;flex:0 1 320px}
+.srch input{width:100%;min-height:40px;border-radius:8px;border:1px solid #3b4248;background:#23272b;color:#fff;padding:0 12px;font-size:16px}
+.srch input::placeholder{color:#9aa3ab}
+#qres{position:absolute;right:0;top:46px;width:min(420px,92vw);max-height:60vh;overflow:auto;background:var(--panel);color:var(--ink);
+ border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0005;z-index:30;display:none}
+#qres.open{display:block}
+#qres button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 12px}
+#qres button:hover,#qres button:focus{background:var(--soft)}
+#qres small{color:var(--mut);display:block;font-size:13px}
+nav{grid-area:nav;background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:10px 0 20px}
+nav h2{font:600 13px/1.2 Barlow,sans-serif;color:var(--mut);margin:14px 16px 4px}
+nav button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:none;border:0;padding:8px 16px;min-height:40px;font-size:15px;border-left:3px solid transparent}
+nav button:hover{background:var(--soft)}
+nav button[aria-current=page]{border-left-color:var(--acc);background:var(--soft);font-weight:600}
+nav button .n{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+nav .n.bad{color:var(--bad);font-weight:700}
+#stage{grid-area:map;position:relative;overflow:hidden;background:var(--paper);touch-action:none}
+#map{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+#ptitle{position:absolute;left:14px;top:10px;pointer-events:none;max-width:70%}
+#ptitle b{display:block;font:700 30px/1.05 "Barlow Condensed",Barlow,sans-serif}
+#ptitle span{color:var(--mut);font-size:14px}
+#zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
+#zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:20px;box-shadow:0 2px 8px #0002}
+#toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--band);color:#fff;padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+aside{grid-area:side;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#grip{display:none}
+#tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
+#tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;min-height:46px;font-weight:600;font-size:15px;color:var(--mut)}
+#tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+#tabs .cnt{display:inline-block;min-width:20px;padding:0 5px;border-radius:10px;background:var(--bad);color:#fff;font-size:12px;margin-left:4px}
+#pb{overflow:auto;padding:14px 16px 40px;flex:1;min-height:0}
+#pb h3{font:700 22px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:4px 0 6px}
+#pb h4{font-size:14px;color:var(--mut);margin:18px 0 6px;font-weight:600}
+#pb p{margin:6px 0}
+.mut{color:var(--mut)}.sm{font-size:14px}
+.seg{margin:8px 0}
+.seg>label{display:block;font-size:13px;color:var(--mut);margin-bottom:3px}
+.seg div{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{flex:1 1 auto;border:0;background:transparent;padding:0 10px;min-height:40px;font-weight:600;font-size:14px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.tg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.tg button{border:1px solid var(--line);background:none;border-radius:20px;padding:0 13px;min-height:38px;font-weight:600;font-size:14px}
+.tg button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#111}
+.chk{display:flex;gap:8px;align-items:center;min-height:40px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--sel)}
+.runlist{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:2px 10px;font-size:13px;background:var(--soft);border:1px solid var(--line)}
+.pill.on{background:color-mix(in srgb,var(--hot) 25%,var(--panel));border-color:var(--hot)}
+.warn{border-left:4px solid var(--bad);background:color-mix(in srgb,var(--bad) 9%,var(--panel));padding:8px 10px;border-radius:6px;margin:8px 0;font-size:14px}
+.note{border-left:4px solid var(--sel);background:color-mix(in srgb,var(--sel) 8%,var(--panel));padding:8px 10px;border-radius:6px;margin:8px 0;font-size:14px}
+.chkf{border-left:4px solid #d79b00;background:color-mix(in srgb,#d79b00 12%,var(--panel));padding:8px 10px;border-radius:6px;margin:8px 0;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:13px}
+.lnk{background:none;border:0;color:var(--sel);padding:0;text-decoration:underline;text-underline-offset:2px;font-size:inherit;text-align:left}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 7px;margin:2px 4px 2px 0;font-size:13px;background:var(--soft)}
+button.chip{min-height:30px}
+.sw{display:inline-block;width:30px;height:12px;border-radius:3px;vertical-align:middle;border:1px solid var(--case);margin-right:6px}
+.live{font-size:12px;border-radius:4px;padding:0 5px;background:var(--soft);white-space:nowrap}
+.live.h{background:var(--hot);color:#111}.live.g{background:color-mix(in srgb,var(--sel) 20%,var(--panel))}.live.x{background:var(--bad);color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:0 14px;min-height:42px;font-weight:600;font-size:15px}
+.btn.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+select{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:0 8px;font-size:16px;max-width:100%}
+.mk{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;display:grid;gap:6px}
+.mk .h{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.mk.bad{border-left:5px solid var(--bad)}.mk.ok{border-left:5px solid var(--ok)}
+.cand{border-bottom:1px solid var(--line);padding:10px 0}
+.cand .h{display:flex;gap:10px;align-items:baseline}
+.cand .rk{flex:none;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.cand .bar{height:6px;background:var(--soft);border-radius:3px;margin:5px 0}
+.cand .bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.cand .t{font-size:14px;margin:4px 0}
+details{margin:8px 0}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+/* svg */
+svg text{font-family:Barlow,system-ui,sans-serif;fill:var(--ink)}
+.wc{fill:none;stroke:var(--case);stroke-width:4.4;stroke-linecap:round;stroke-linejoin:round}
+.wb{fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.ws{fill:none;stroke-width:1.3;stroke-dasharray:5 5}
+.wh{fill:none;stroke:transparent;stroke-width:16;cursor:pointer}
+.wl{font-size:8.5px;fill:var(--mut);paint-order:stroke;stroke:var(--paper);stroke-width:3px}
+.halo{fill:none;stroke:var(--hot);stroke-width:11;opacity:0;stroke-linecap:round;stroke-linejoin:round}
+.live .w.hot .halo{opacity:.32}
+.w.sel .wc{stroke:var(--sel);stroke-width:7}
+.w.near .wc{stroke:var(--sel);stroke-width:5.5}
+.w.bad .wc{stroke:var(--bad);stroke-width:7}
+.dim .w:not(.sel):not(.near):not(.bad){opacity:.22}
+.dim .c:not(.hl):not(.cur):not(.bad){opacity:.4}
+.c{cursor:pointer}
+.c .bxr{fill:var(--box);stroke:var(--bx);stroke-width:1.3}
+.c.k-load .bxr{fill:var(--t-load)}.c.k-sw .bxr{fill:var(--t-sw)}.c.k-fuse .bxr{fill:var(--t-fuse)}.c.k-mod .bxr{fill:var(--t-mod)}.c.k-sen .bxr{fill:var(--t-sen)}
+.c.k-stub .bxr{fill:none;stroke-dasharray:4 3}
+.c .tag{font-weight:700;font-size:12px}
+.c .nm{font-size:10.5px;fill:var(--mut)}
+.c .pn{font-size:9px;fill:var(--mut);font-variant-numeric:tabular-nums}
+.c .pd{fill:var(--box);stroke:var(--bx);stroke-width:1.2}
+.live .c.on .bxr{fill:color-mix(in srgb,var(--hot) 35%,var(--box));stroke:var(--hot);stroke-width:2.4}
+.c.hl .bxr{stroke:var(--sel);stroke-width:2.2}
+.c.cur .bxr{stroke:var(--sel);stroke-width:3.4}
+.c.bad .bxr{stroke:var(--bad);stroke-width:3.4}
+.c.ok .bxr{stroke:var(--ok);stroke-width:3}
+.c .pd.hl{fill:var(--sel);stroke:var(--sel)}
+.sp{fill:var(--case)}
+.c.hl .sp,.c.cur .sp{fill:var(--sel)}
+.gs{fill:none;stroke:var(--bx);stroke-width:1.6}
+.c.bad .gs{stroke:var(--bad);stroke-width:2.6}.c.hl .gs,.c.cur .gs{stroke:var(--sel);stroke-width:2.4}
+.ip rect{fill:var(--box);stroke:var(--bx);stroke-width:1}
+.ip text{font-size:8.5px;font-weight:600}
+.ip{cursor:pointer}
+.ip.sel rect{stroke:var(--sel);stroke-width:2.4}
+.ip.bad rect{stroke:var(--bad);stroke-width:2.4;fill:color-mix(in srgb,var(--bad) 15%,var(--box))}
+.st rect{fill:var(--paper);stroke:var(--sel);stroke-dasharray:4 3;stroke-width:1.3}
+.st text{font-size:10px;fill:var(--sel);font-weight:600}
+.st{cursor:pointer}
+.bdg circle{fill:var(--acc);stroke:var(--paper);stroke-width:2}
+.bdg text{fill:#fff;font-size:12px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.lod0 .pn,.lod0 .wl,.lod0 .ip text,.lod0 .nm{display:none}
+.lod1 .wl{display:none}
+@media (max-width:1100px){body{grid-template-columns:200px minmax(0,1fr) 340px}}
+@media (max-width:900px){
+ body{grid-template:"top" auto "map" minmax(0,1fr)/minmax(0,1fr)}
+ #menu{display:block}
+ header .sub{display:none}
+ header h1{font-size:22px}
+ nav{position:fixed;z-index:40;left:0;top:0;bottom:0;width:min(300px,86vw);transform:translateX(-102%);transition:transform .2s;box-shadow:4px 0 20px #0004;padding-top:max(10px,env(safe-area-inset-top))}
+ nav.open{transform:none}
+ aside{position:fixed;z-index:20;left:0;right:0;bottom:0;height:var(--sh,46vh);border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -6px 24px #0003;transition:height .2s;padding-bottom:env(safe-area-inset-bottom)}
+ aside.min{height:calc(96px + env(safe-area-inset-bottom))}
+ aside.max{height:86vh}
+ #grip{display:block;width:100%;height:22px;border:0;background:none;position:relative;flex:none}
+ #grip::after{content:"";position:absolute;left:50%;top:8px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--line)}
+ #zoom{bottom:calc(var(--sh,46vh) + 12px)}
+ #ptitle b{font-size:24px}
+ .srch{flex:1 1 120px}
+ body.sh-min #zoom{bottom:calc(110px + env(safe-area-inset-bottom))}
+ body.sh-max #zoom{display:none}
+}
+@media (max-width:520px){.h1w{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <button id="menu" aria-label="Circuit pages">☰</button>
+ <h1>FZJ80<span class="h1w"> wiring</span></h1>
+ <span class="sub">1996 Land Cruiser · 1FZ-FE · manual · Australia RHD</span>
+ <div class="srch"><input id="q" type="search" placeholder="Search part, connector or colour" aria-label="Search" autocomplete="off"><div id="qres" role="listbox"></div></div>
+</header>
+<nav id="nav" aria-label="Circuit pages"></nav>
+<main id="stage">
+ <svg id="map" aria-label="Wiring diagram"><g id="world"></g></svg>
+ <div id="ptitle"><b id="ptb"></b><span id="pts"></span></div>
+ <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit page">⤢</button></div>
+ <div id="toast"></div>
+</main>
+<aside id="side" class="">
+ <button id="grip" aria-label="Resize panel"></button>
+ <div id="tabs" role="tablist">
+  <button role="tab" data-t="live">Live</button><button role="tab" data-t="info">Details</button><button role="tab" data-t="diag">Diagnose</button><button role="tab" data-t="about">About</button>
+ </div>
+ <div id="pb"></div>
+</aside>
+<script>const DATA=/*__DATA__*/null;</script>
+<script>
+{
+/* ================= data ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CP=DATA.comps,WS=DATA.wires,RUNS=DATA.runs,PAGES=DATA.pages,PG={};PAGES.forEach(p=>PG[p.id]=p);
+const compOf=n=>n.split('.')[0],pinOf=n=>n.split('.').slice(1).join('.');
+const isInl=n=>!CP[compOf(n)];
+const tagOf=c=>c.tag||c.id;
+const INL={};WS.forEach((w,i)=>[w.a,w.b].forEach(n=>{if(isInl(n))(INL[n]=INL[n]||[]).push(i)}));
+const RUNOF={};RUNS.forEach((r,k)=>r.seq.forEach(w=>RUNOF[w]=k));
+const STAR=new Set(['sp','jc','bus']);
+const COL={B:'#141414',BR:'#7b4a1d',G:'#1d9a3a',GR:'#8d8d8d',L:'#1f5fd8',LG:'#93d36c',O:'#ff8a18',P:'#ff70b0',R:'#e11d1d',V:'#8b3bd8',W:'#f6f6f6',Y:'#f3d313',SB:'#5ec9f2'};
+const CNAME={B:'black',BR:'brown',G:'green',GR:'grey',L:'blue',LG:'light green',O:'orange',P:'pink',R:'red',V:'violet',W:'white',Y:'yellow',SB:'sky blue'};
+const colName=c=>c==='CABLE'?'battery cable':c==='BUS'?'bus bar inside the block':c.split('-').map((x,i)=>(CNAME[x]||x)+(i?' stripe':'')).join(' with ');
+const KCAT={lamp:'load',lamp2:'load',motor:'load',horn:'load',inj:'load',act:'load',coil:'load',starter:'load',sw:'sw',relay:'sw',fuse:'fuse',fl:'fuse',ecu:'mod',module:'mod',flasher:'mod',alt:'mod',sensor:'sen',diode:'mod',stub:'stub'};
+const KNAME={bat:'battery',bus:'bus bar',fl:'fusible link',jbox:'junction box',fuse:'fuse',sp:'splice',sw:'switch',stub:'connection to a circuit not drawn here',starter:'starter motor',lamp:'lamp',lamp2:'lamp',alt:'alternator',ecu:'engine ECU',relay:'relay',gnd:'ground point',res:'resistor',motor:'motor',act:'actuator',inj:'injector',coil:'ignition coil',module:'electronic module',filter:'noise filter',jc:'junction connector',sensor:'sensor',diag:'check connector',diode:'diode',socket:'socket',flasher:'flasher',horn:'horn'};
+
+/* ================= graph ================= */
+const E=[],ADJ=new Map(),ELI={};
+const addE=e=>{const i=E.push(e)-1;for(const n of[e.a,e.b]){let l=ADJ.get(n);if(!l)ADJ.set(n,l=[]);l.push(i)}return i};
+function endNode(i,n){if(isInl(n))return n+'#'+INL[n].indexOf(i);const c=CP[compOf(n)];if(STAR.has(c.kind))return n+'~'+i;return n}
+const KT={fuse:'fuse',fl:'fl',bus:'bus',jbox:'bus',sp:'splice',jc:'jc',res:'res',filter:'res'};
+WS.forEach((w,i)=>{addE({a:endNode(i,w.a),b:endNode(i,w.b),el:'w'+i,k:'w'});ELI['w'+i]={t:'wire',label:`${w.col==='CABLE'?'Battery cable':w.col==='BUS'?'Bus bar':w.col+' wire'}, ${endTxt(w.a)} to ${endTxt(w.b)}`,w:i}});
+for(const n in INL){addE({a:n+'#0',b:n+'#1',el:'x:'+n,k:'c'});ELI['x:'+n]={t:'pin',label:`Connector ${compOf(n)} pin ${pinOf(n)}`,n}}
+for(const c of Object.values(CP)){
+ if(STAR.has(c.kind)){const ctr=c.kind==='sp'?c.id:c.id+'.'+Object.keys(c.pins)[0];
+  WS.forEach((w,i)=>[w.a,w.b].forEach(n=>{if(n===ctr)addE({a:ctr+'~'+i,b:ctr,el:c.id,k:'c',comp:c.id})}));
+  ELI[c.id]={t:KT[c.kind],label:c.name+(c.kind==='sp'?' '+c.id.replace(/^sp_/,''):''),comp:c.id}}
+ for(const l of c.links){const[p,q,k,cond,need]=l;
+  let kk=k;if(k==='c2')kk='c';if(!['c','s','k','L','e','d'].includes(kk))continue;
+  const el=(k==='c'||k==='L')?c.id:`${c.id}:${p}-${q}`;
+  addE({a:c.id+'.'+p,b:c.id+'.'+q,el,k:kk,cond,need,comp:c.id});
+  if(ELI[el])continue;
+  let t;const P=x=>c.pins[x]&&c.pins[x]!==x?`${x} (${c.pins[x]})`:x;
+  if(k==='c')t=KT[c.kind]||'res';
+  else if(k==='c2')t=c.kind==='ecu'?'ecu':'module';
+  else if(k==='L')t=c.kind==='ecu'?'ecu':c.kind==='sensor'?'sensor':['module','flasher','alt'].includes(c.kind)?'module':'load';
+  else if(k==='s')t=['relay','starter'].includes(c.kind)?'relayc':'switch';
+  else if(k==='k')t='relayk';
+  else if(k==='d')t='diode';
+  else t=c.kind==='ecu'?'ecu':'module';
+  const T=tagOf(c);const label=k==='c'||k==='L'?c.name:k==='k'?`${T}: relay coil ${p}–${q}`:k==='s'?`${T}: contact ${P(p)} → ${P(q)}`:k==='d'?`${T}: diode ${P(p)} → ${P(q)}`:`${T}: output ${P(p)} → ${P(q)}`;
+  ELI[el]={t,label,comp:c.id,k:kk,cond,need,p,q,el}}
+ const bp=c.bondPin||(c.pins.E?'E':c.pins.g?'g':null);
+ if(c.bond&&bp){const el=c.kind==='gnd'?c.id:c.id+':case';addE({a:c.id+'.'+bp,b:'#'+c.bond,el,k:'c',comp:c.id,bond:1});
+  ELI[el]={t:c.kind==='gnd'?'ground':c.kind==='bat'?'strap':'ground',label:c.kind==='gnd'?c.name:c.kind==='bat'?'Battery negative cable (model)':`${c.name}: case ground`,comp:c.id}}
+ if(c.kind==='gnd'&&!ELI[c.id])ELI[c.id]={t:'ground',label:c.name,comp:c.id};
+}
+addE({a:'#ENG',b:'#BODY',el:'BSTRAP',k:'c',comp:null,bond:1});
+ELI.BSTRAP={t:'strap',label:'Engine-to-body ground strap (model)'};
+ELI.BAT={t:'battery',label:'Battery',comp:'BAT'};
+for(const[k,v]of Object.entries(ELI))v.el=k;
+const nodeComp=n=>n.startsWith('#')?null:compOf(n.replace(/[~#].*$/,''));
+const elComp=el=>ELI[el]?.comp||(el.startsWith('conn:')?el.slice(5):null);
+
+/* ================= state ================= */
+const S0={key:'ON',run:false,light:'OFF',dim:'LO',turn:'OFF',hazard:false,horn:false,brake:false,reverse:false,fw:'OFF',fwash:false,rw:'OFF',rwash:false,pwWin:'DRV',pwDir:'OFF',pwSrc:'M',wlock:false,door:false,keyin:false,lk:'OFF',unlocked:false};
+const DSW={PAS:'P14',RR:'P16',RL:'P15'};
+let S={...S0},U={live:true,fsim:true,thru:false},marks={},sel=null,tab='live',page='power',V={},sheet='',phase=true,ready=false;
+const running=s=>s.run&&s.key==='ON';
+
+/* ================= conditions ================= */
+const CC=new Map();
+function parseCond(c){let p=CC.get(c);if(p)return p;p=c.split('|').map(a=>a.split('&').map(t=>{const neg=t[0]==='!';if(neg)t=t.slice(1);const i=t.indexOf(':');return{neg,k:i<0?t:t.slice(0,i),v:i<0?null:t.slice(i+1)}}));CC.set(c,p);return p}
+function term(t,x){const s=x.st;
+ switch(t.k){
+ case'key':case'light':case'dim':case'fw':case'rw':case'lk':case'turn':return t.v.split(',').includes(s[t.k]);
+ case'pw':return s.pwSrc==='M'&&t.v===s.pwWin+'_'+s.pwDir;
+ case'pwd':return s.pwSrc==='D'&&t.v===DSW[s.pwWin]+'_'+s.pwDir;
+ case'hot':return x.hot.has(t.v);case'gnd':return x.gnd.has(t.v);
+ case'self':return x.coil.has(x.comp);
+ case'ecu':{const al=x.ecu,cr=x.hot.has('ECU.STA'),rn=running(s);
+  switch(t.v){case'MREL':return x.gnd.has('ECU.E1');case'FC':case'INJ':case'IGT':return al&&(cr||rn);case'FPR':return al&&cr;case'ISC':return al;case'W':return al&&!rn;default:return false}}
+ case'charge':return !running(s)&&x.hot.has('ALT.IG');
+ case'retain':return !(s.key==='OFF'&&s.door);
+ case'flash':return x.phase&&x.hot.has('FLSH.2')&&x.gnd.has('FLSH.3');
+ default:return !!s[t.k]}}
+const evalCond=(c,x)=>parseCond(c).some(a=>a.every(t=>term(t,x)!==t.neg));
+
+/* ================= simulation ================= */
+function isOpen(e,faults){if(!faults)return false;if(marks[e.el]?.st==='bad')return true;return e.k!=='w'&&e.comp&&marks[e.comp]?.st==='bad'}
+function flood(src,act,dir){const v=new Set([].concat(src)),q=[...v];
+ for(let h=0;h<q.length;h++){const n=q[h];for(const i of ADJ.get(n)||[]){if(!act[i])continue;const e=E[i];
+  if(e.k==='d'&&(dir==='h'?e.a!==n:e.b!==n))continue;const m=e.a===n?e.b:e.a;if(!v.has(m)){v.add(m);q.push(m)}}}return v}
+function simulate(st,faults,ph){
+ let coil=new Set(),ecu=false,hot=new Set(),gnd=new Set(),act=[];
+ for(let it=0;it<14;it++){
+  const x={st,coil,ecu,hot,gnd,phase:ph,comp:null};
+  act=E.map(e=>{if(isOpen(e,faults))return false;if(e.k==='w'||e.k==='c'||e.k==='d')return true;if(e.k==='s'||e.k==='e'){x.comp=e.comp;return !e.cond||evalCond(e.cond,x)}return false});
+  const nh=flood('BAT.P',act,'h'),ng=flood('BAT.N',act,'g');
+  const nc=new Set();let ne=false;
+  for(const e of E){if(e.k!=='k'&&!(e.k==='L'&&e.comp==='ECU'))continue;if(isOpen(e,faults))continue;
+   if((nh.has(e.a)&&ng.has(e.b))||(nh.has(e.b)&&ng.has(e.a))){if(e.k==='k')nc.add(e.comp);else ne=true}}
+  const same=nh.size===hot.size&&ng.size===gnd.size&&nc.size===coil.size&&[...nc].every(c=>coil.has(c))&&ne===ecu;
+  hot=nh;gnd=ng;coil=nc;ecu=ne;if(same&&it)break}
+ const on=new Set(),ener=new Set(),short=new Set();
+ E.forEach((e,i)=>{if((e.k==='L'||e.k==='k')&&!isOpen(e,faults)&&((hot.has(e.a)&&gnd.has(e.b))||(hot.has(e.b)&&gnd.has(e.a)))){ener.add(i);if(e.k==='L')on.add(e.comp)}});
+ /* parts marked weak (an indicator lamp) also light when fed through another load in series */
+ const seeds=[];E.forEach(e=>{if(e.k!=='L'||isOpen(e,faults))return;for(const[a,b]of[[e.a,e.b],[e.b,e.a]])if(hot.has(a)&&!gnd.has(a)&&!hot.has(b)&&!gnd.has(b))seeds.push(b)});
+ const weak=seeds.length?flood(seeds,act,'h'):new Set();
+ E.forEach((e,i)=>{if(e.k==='L'&&CP[e.comp]?.weak&&!isOpen(e,faults)&&((weak.has(e.a)&&gnd.has(e.b))||(weak.has(e.b)&&gnd.has(e.a)))){ener.add(i);on.add(e.comp)}});
+ for(const n of hot)if(gnd.has(n)&&!n.startsWith('#'))short.add(n);
+ return{st,hot,gnd,weak,coil,ecu,act,on,ener,short}}
+let SIM=null;
+function engineStatus(sim){if(!running(S))return null;const miss=[];
+ if(!sim.on.has('F35'))miss.push('the fuel pump has no power');if(!sim.on.has('I2'))miss.push('the igniter has no power');
+ if(!sim.ecu)miss.push('the ECU has no power');if(!sim.on.has('I3'))miss.push('the ignition coil gets no current');
+ if(!['I6','I7','I8','I9','I10','I11'].some(c=>sim.on.has(c)))miss.push('no injector is driven');return miss}
+
+/* ================= nets ================= */
+function netOf(start,thru){
+ const sim=SIM,v=new Set([start]),q=[start];
+ for(let h=0;h<q.length;h++){const n=q[h];for(const i of ADJ.get(n)||[]){const e=E[i];
+  let ok=e.k==='w'||(e.k==='c'&&!e.bond&&(STAR.has(CP[e.comp]?.kind)||e.el.startsWith('x:')));
+  if(!ok&&thru)ok=(e.k==='c'||(sim.act[i]&&e.k!=='L'&&e.k!=='k'));
+  if(!ok)continue;const m=e.a===n?e.b:e.a;if(!v.has(m)){v.add(m);q.push(m)}}}
+ return v}
+function netInfo(nodes){const ws=new Set(),pins=new Set(),ips=new Set();
+ for(const n of nodes){for(const i of ADJ.get(n)||[]){const e=E[i];if(e.k==='w'&&nodes.has(e.a)&&nodes.has(e.b))ws.add(+e.el.slice(1))}
+  if(n.startsWith('#'))continue;const base=n.replace(/[~#].*$/,'');if(isInl(base))ips.add(base);else{const c=CP[compOf(base)];if(c&&c.kind!=='sp')pins.add(base)}}
+ return{ws,pins,ips}}
+
+/* ================= geometry ================= */
+const world=$('#world'),svg=$('#map'),stage=$('#stage');
+const P=()=>PG[page];
+function partsOf(w){const out=[];const pg=P();for(const e of pg.edges)for(const p of e.parts)if(p.w===w)out.push(p);return out}
+function mid(pts){let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);let h=L/2;
+ for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(h<=d){const f=d?h/d:0;return[pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f,Math.abs(pts[i][0]-pts[i-1][0])<1]}h-=d}return[...pts[0],false]}
+function elPos(el){
+ if(/^w\d+$/.test(el)){const p=partsOf(+el.slice(1))[0];return p?mid(p.pts):null}
+ if(el.startsWith('x:')){for(const e of P().edges)for(const m of e.marks)if(m.n===el.slice(2))return[m.x,m.y];return null}
+ const c=elComp(el);const nd=c&&P().nodes[c];if(!nd)return null;const[x,y,w]=nd.box;return[x+w,y]}
+
+/* ================= render ================= */
+const dpath=pts=>'M'+pts.map(p=>p[0]+' '+p[1]).join('L');
+function wireSvg(p){const w=WS[p.w];const d=dpath(p.pts);const parts=w.col.split('-');
+ const base=w.col==='CABLE'?COL.B:w.col==='BUS'?'#9aa0a6':COL[parts[0]]||'#888';
+ const sw=w.col==='CABLE'?4.2:2.8;
+ let s=`<g class="w" data-w="${p.w}"><path class="halo" d="${d}"/><path class="wc" d="${d}" style="stroke-width:${sw+1.8}px"/><path class="wb" d="${d}" style="stroke:${base};stroke-width:${sw}px"/>`;
+ if(parts[1]&&COL[parts[1]])s+=`<path class="ws" d="${d}" style="stroke:${COL[parts[1]]}"/>`;
+ if(w.col!=='BUS'){const m=mid(p.pts);s+=`<text class="wl" x="${m[0]+(m[2]?5:0)}" y="${m[1]+(m[2]?3:-5)}" ${m[2]?'':'text-anchor="middle"'}>${esc(w.col==='CABLE'?'cable':w.col)}</text>`}
+ return s+`<path class="wh" d="${d}"/></g>`}
+function compSvg(id,nd){const c=CP[id];const[x,y,w,h]=nd.box;
+ if(c.kind==='sp')return`<g class="c" data-c="${id}"><circle class="sp" cx="${x+w/2}" cy="${y+h/2}" r="3.6"/><circle cx="${x+w/2}" cy="${y+h/2}" r="10" fill="transparent"/></g>`;
+ if(c.kind==='jc')return`<g class="c k-sw" data-c="${id}"><rect class="bxr" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/><text class="tag" x="${x+w/2}" y="${y+h/2+4}" text-anchor="middle" style="font-size:10px">${esc(tagOf(c))}</text></g>`;
+ if(c.kind==='gnd'){const cx=x+w/2,t=y+4;return`<g class="c" data-c="${id}"><rect x="${x-4}" y="${y-2}" width="${w+8}" height="${h+4}" fill="transparent"/><path class="gs" d="M${cx} ${y}V${t+4}M${cx-11} ${t+4}H${cx+11}M${cx-7} ${t+9}H${cx+7}M${cx-3} ${t+14}H${cx+3}"/><text class="tag" x="${cx+14}" y="${t+16}" style="font-size:10.5px">${esc(tagOf(c))}</text></g>`}
+ const cat=KCAT[c.kind]||'';const lines=boxLines(c);
+ let s=`<g class="c k-${cat}" data-c="${id}"><rect class="bxr" x="${x}" y="${y}" width="${w}" height="${h}" rx="${cat==='load'?12:5}"/>`;
+ const top=y+h/2-(lines.length*12)/2+4;
+ s+=`<text class="tag" x="${x+w/2}" y="${top+6}" text-anchor="middle">${esc(tagOf(c))}</text>`;
+ lines.forEach((l,i)=>s+=`<text class="nm" x="${x+w/2}" y="${top+19+i*12}" text-anchor="middle">${esc(l)}</text>`);
+ for(const[pin,pp]of Object.entries(nd.ports||{})){const[px,py,sd]=pp;
+  s+=`<circle class="pd" data-p="${esc(id+'.'+pin)}" cx="${px}" cy="${py}" r="3"/>`;
+  const tx=sd==='W'?px+6:sd==='E'?px-6:px,ty=sd==='N'?py+11:sd==='S'?py-5:py+3;
+  s+=`<text class="pn" x="${tx}" y="${ty}" text-anchor="${sd==='W'?'start':sd==='E'?'end':'middle'}">${esc(pin)}</text>`}
+ return s+'</g>'}
+function boxLines(c){const name=c.name.replace(/\s*\(.*\)$/,'');const words=name.split(' '),out=[];let cur='';
+ for(const w of words){if((cur+' '+w).trim().length>24&&cur){out.push(cur);cur=w}else cur=(cur+' '+w).trim()}if(cur)out.push(cur);
+ if(out.length>2){out.length=2;out[1]=out[1].replace(/.{0,2}$/,'…')}return out}
+function render(){
+ const pg=P();let s='<g id="wires">';
+ for(const e of pg.edges)for(const p of e.parts)if(p.pts.length>1)s+=wireSvg(p);
+ s+='</g><g id="marks">';
+ for(const e of pg.edges)for(const m of e.marks){const t=compOf(m.n)+'·'+pinOf(m.n),w=t.length*5.2+8;
+  s+=`<g class="ip" data-n="${esc(m.n)}"><rect x="${m.x-w/2}" y="${m.y-7}" width="${w}" height="14" rx="3"/><text x="${m.x}" y="${m.y+3}" text-anchor="middle">${esc(t)}</text></g>`}
+ s+='</g><g id="comps">';
+ for(const[id,nd]of Object.entries(pg.nodes))s+=compSvg(id,nd);
+ for(const st of pg.stubs){const[x,y,w,h]=st.box;s+=`<g class="st" data-o="${esc(st.id)}"><title>${esc('Continues on: '+PG[st.go].t)}</title><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/><text x="${x+w/2}" y="${y+h/2+3.5}" text-anchor="middle">${esc(st.label)} ›</text></g>`}
+ s+='</g><g id="bdg"></g>';
+ world.innerHTML=s;
+ $('#ptb').textContent=pg.t;$('#pts').textContent=DATA.groups[pg.g];
+ paint()}
+
+/* ================= paint (state classes) ================= */
+let NET=null;
+function selNet(){if(!sel)return null;
+ if(sel.k==='w'){const w=WS[sel.id];return netInfo(netOf(endNode(sel.id,w.a),U.thru))}
+ if(sel.k==='x')return netInfo(netOf(sel.id+'#0',U.thru));
+ if(sel.k==='c'){const c=CP[sel.id];const ws=new Set(),pins=new Set(),ips=new Set();
+  WS.forEach((w,i)=>{if(compOf(w.a)===sel.id||compOf(w.b)===sel.id){ws.add(i)}});return{ws,pins,ips,comp:1}}
+ return null}
+function paint(){
+ SIM=simulate(S,U.fsim,phase);NET=selNet();
+ svg.classList.toggle('live',U.live);svg.classList.toggle('dim',!!NET);
+ for(const g of world.querySelectorAll('.w')){const i=+g.dataset.w,w=WS[i];const a=endNode(i,w.a);
+  const hot=SIM.hot.has(a)&&!SIM.gnd.has(a);
+  g.classList.toggle('hot',hot);g.classList.toggle('sel',!!NET&&!NET.comp&&NET.ws.has(i));g.classList.toggle('near',!!NET&&!!NET.comp&&NET.ws.has(i));
+  g.classList.toggle('bad',marks['w'+i]?.st==='bad')}
+ const hlc=new Set();if(NET)for(const p of NET.pins)hlc.add(compOf(p));
+ for(const g of world.querySelectorAll('.c')){const id=g.dataset.c;
+  g.classList.toggle('on',SIM.on.has(id));g.classList.toggle('hl',hlc.has(id));g.classList.toggle('cur',sel?.k==='c'&&sel.id===id);
+  g.classList.toggle('bad',marks[id]?.st==='bad');g.classList.toggle('ok',marks[id]?.st==='ok')}
+ for(const p of world.querySelectorAll('.pd'))p.classList.toggle('hl',!!NET&&NET.pins.has(p.dataset.p));
+ for(const g of world.querySelectorAll('.ip')){const n=g.dataset.n;g.classList.toggle('sel',!!NET&&NET.ips.has(n));g.classList.toggle('bad',marks['x:'+n]?.st==='bad')}
+ badges();navCounts();tabCounts();snap()}
+
+/* ================= view ================= */
+function applyV(){const v=V[page];world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);
+ svg.classList.toggle('lod0',v.k<.5);svg.classList.toggle('lod1',v.k>=.5&&v.k<.85)}
+function fit(){const pg=P(),r=stage.getBoundingClientRect();const top=60,bot=innerWidth<=900?(aside.getBoundingClientRect().height):0;
+ const k=Math.min(r.width/(pg.w+20),(r.height-top-bot)/(pg.h+20),1.4);V[page]={k,x:(r.width-pg.w*k)/2,y:top+((r.height-top-bot)-pg.h*k)/2};applyV()}
+function zoomAt(f,cx,cy){const v=V[page];const k=Math.max(.12,Math.min(5,v.k*f));const ff=k/v.k;v.x=cx-(cx-v.x)*ff;v.y=cy-(cy-v.y)*ff;v.k=k;applyV();snap()}
+function focusOn(pt){if(!pt)return;const v=V[page],r=stage.getBoundingClientRect();const bot=innerWidth<=900?aside.getBoundingClientRect().height:0;
+ if(v.k<.9)v.k=.9;v.x=r.width/2-pt[0]*v.k;v.y=(r.height-bot)/2-pt[1]*v.k;applyV()}
+const ptrs=new Map();let drag=null,moved=0,pinch=null;
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('#zoom'))return;stage.setPointerCapture?.(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0;
+ if(ptrs.size===1)drag={x:e.clientX,y:e.clientY,vx:V[page].x,vy:V[page].y,t:e.target};
+ if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:V[page].k};drag=null}});
+stage.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);const r=stage.getBoundingClientRect();
+ if(pinch&&ptrs.size===2){const[a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);const cx=(a[0]+b[0])/2-r.left,cy=(a[1]+b[1])/2-r.top;zoomAt(pinch.k*d/pinch.d/V[page].k,cx,cy);moved=99;return}
+ if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved=Math.max(moved,Math.abs(dx)+Math.abs(dy));if(moved>4){V[page].x=drag.vx+dx;V[page].y=drag.vy+dy;applyV()}}});
+const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+ if(drag&&moved<=4&&e.type==='pointerup')clickAt(drag.t);if(!ptrs.size){drag=null;snap()}};
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+$('#zin').onclick=()=>{const r=stage.getBoundingClientRect();zoomAt(1.35,r.width/2,r.height/2)};
+$('#zout').onclick=()=>{const r=stage.getBoundingClientRect();zoomAt(1/1.35,r.width/2,r.height/2)};
+$('#zfit').onclick=()=>{fit();snap()};
+function clickAt(t){
+ const w=t.closest?.('.w'),c=t.closest?.('.c'),ip=t.closest?.('.ip'),st=t.closest?.('.st');
+ if(ip)select({k:'x',id:ip.dataset.n});
+ else if(st){const s=P().stubs.find(x=>x.id===st.dataset.o);const r=RUNS[s.r];goPage(s.go,{k:'w',id:r.seq[0]},s.tgt)}
+ else if(w)select({k:'w',id:+w.dataset.w});
+ else if(c)select({k:'c',id:c.dataset.c});
+ else{sel=null;paint();if(tab==='info')panel()}}
+function select(x){sel=x;if(tab!=='diag'||innerWidth>900)tab='info';if(innerWidth<=900&&aside.classList.contains('min'))setSheet('');paint();panel()}
+
+/* ================= pages / nav ================= */
+const nav=$('#nav'),aside=$('#side');
+function navHtml(){let s='';DATA.groups.forEach((g,gi)=>{s+=`<h2>${esc(g)}</h2>`;for(const p of PAGES.filter(p=>p.g===gi))s+=`<button data-pg="${p.id}"><span>${esc(p.t)}</span><span class="n" data-n="${p.id}"></span></button>`});nav.innerHTML=s}
+function navCounts(){for(const b of nav.querySelectorAll('button[data-pg]'))b.dataset.pg===page?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+ for(const sp of nav.querySelectorAll('.n')){const pg=PG[sp.dataset.n];const nb=Object.keys(marks).filter(id=>marks[id].st==='bad'&&onPageEl(id,pg.id)).length;sp.textContent=nb?nb+' faulty':'';sp.classList.toggle('bad',!!nb)}}
+function onPageEl(id,pid){const pg=PG[pid];if(/^w\d+$/.test(id))return pg.edges.some(e=>e.parts.some(p=>p.w===+id.slice(1)));if(id.startsWith('x:'))return pg.edges.some(e=>e.marks.some(m=>m.n===id.slice(2)));const c=elComp(id);return !!(c&&pg.nodes[c])}
+nav.onclick=e=>{const b=e.target.closest('button[data-pg]');if(!b)return;goPage(b.dataset.pg);nav.classList.remove('open')};
+$('#menu').onclick=()=>nav.classList.toggle('open');
+function goPage(id,selx,focusComp){page=id;if(selx!==undefined)sel=selx;
+ try{if(location.hash.slice(1)!==id)history.replaceState(null,'','#'+id)}catch{}
+ render();if(!V[page])fit();else applyV();
+ if(focusComp&&P().nodes[focusComp]){const b=P().nodes[focusComp].box;focusOn([b[0]+b[2]/2,b[1]+b[3]/2])}
+ else if(selx){const pt=selx.k==='w'?elPos('w'+selx.id):selx.k==='x'?elPos('x:'+selx.id):elPos(selx.id);if(pt)focusOn(pt)}
+ panel();snap()}
+function pageFor(el){if(onPageEl(el,page))return page;const pg=PAGES.find(p=>onPageEl(el,p.id)&&(!/^w\d+$/.test(el)||p.edges.some(e=>!e.stub&&e.parts.some(q=>q.w===+el.slice(1)))))||PAGES.find(p=>onPageEl(el,p.id));return pg?.id}
+function show(el){const pid=pageFor(el);if(!pid){toast('Not drawn on any page');return}
+ const x=/^w\d+$/.test(el)?{k:'w',id:+el.slice(1)}:el.startsWith('x:')?{k:'x',id:el.slice(2)}:{k:'c',id:elComp(el)};
+ const keepTab=tab;goPage(pid,x);tab=keepTab;panel();const pt=elPos(el);if(pt)focusOn(pt)}
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(PG[h]&&h!==page)goPage(h)});
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
+
+/* ================= search ================= */
+const q=$('#q'),qres=$('#qres');
+const IDX=[];
+for(const c of Object.values(CP)){if(c.kind==='sp')continue;IDX.push({t:'c',id:c.id,a:tagOf(c),b:c.name+' · '+(KNAME[c.kind]||c.kind),s:(c.id+' '+tagOf(c)+' '+c.name+' '+(c.loc||'')).toLowerCase()})}
+const CODES={};for(const n in INL)(CODES[compOf(n)]=CODES[compOf(n)]||[]).push(n);
+for(const[code,ns]of Object.entries(CODES))IDX.push({t:'x',id:ns[0],a:code,b:`Wire-to-wire connector, pins ${ns.map(pinOf).sort((a,b)=>a-b).join(', ')}`,s:code.toLowerCase()+' connector'});
+for(const p of PAGES)IDX.push({t:'p',id:p.id,a:p.t,b:'Circuit page · '+DATA.groups[p.g],s:(p.t+' '+DATA.groups[p.g]).toLowerCase()});
+q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();if(!v){qres.classList.remove('open');return}
+ let r;const cm=v.toUpperCase();
+ if(/^[a-z]{1,2}(-[a-z]{1,2})?$/i.test(v)&&WS.some(w=>w.col===cm)){const ws=WS.map((w,i)=>[w,i]).filter(([w])=>w.col===cm);r=ws.slice(0,40).map(([w,i])=>({t:'w',id:i,a:`${w.col} wire`,b:`${endTxt(w.a)} → ${endTxt(w.b)}`}))}
+ else{const rank=x=>{const a=x.a.toLowerCase(),b=x.b.toLowerCase().split(' · ')[0];return a===v||b===v?0:a.startsWith(v)||b.startsWith(v)?1:(' '+x.s).includes(' '+v)?2:3};
+  r=IDX.filter(x=>x.s.includes(v)).map(x=>[rank(x),x]).sort((p,q)=>p[0]-q[0]||p[1].b.length-q[1].b.length).map(p=>p[1]).slice(0,30)}
+ qres.innerHTML=r.length?r.map(x=>`<button data-t="${x.t}" data-id="${esc(x.id)}">${esc(x.a)}<small>${esc(x.b)}</small></button>`).join(''):'<p class="mut" style="padding:8px 12px">No match</p>';qres.classList.add('open')});
+qres.onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t,id=b.dataset.id;qres.classList.remove('open');q.value='';q.blur();
+ if(t==='p')goPage(id);else if(t==='c'){const c=CP[id];const pid=c.pg.includes(page)?page:c.pg[0];tab='info';goPage(pid,{k:'c',id},id)}
+ else if(t==='x'){tab='info';show('x:'+id)}else if(t==='w'){tab='info';show('w'+id)}};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.srch'))qres.classList.remove('open')});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){qres.querySelector('button')?.click()}if(e.key==='Escape'){qres.classList.remove('open');q.blur()}});
+
+/* ================= text helpers ================= */
+function endTxt(n){if(isInl(n))return`${compOf(n)} pin ${pinOf(n)}`;const c=CP[compOf(n)];if(c.kind==='sp')return'splice';const p=pinOf(n);return p&&Object.keys(c.pins).length>1?`${tagOf(c)} pin ${p}`:tagOf(c)}
+function refTxt(r){if(!r)return'';const[s,c]=String(r).split('-');return`EWD sheet ${s}${c?', column '+c:''}`}
+function liveTxt(n){if(!U.live)return'';const h=SIM.hot.has(n),g=SIM.gnd.has(n);return h&&g?'<span class="live x">hot and ground</span>':h?'<span class="live h">12 V</span>':g?'<span class="live g">ground</span>':'<span class="live">no voltage</span>'}
+function swatch(col){const p=col.split('-');const a=col==='CABLE'?COL.B:col==='BUS'?'#9aa0a6':COL[p[0]]||'#888',b=COL[p[1]];
+ return`<span class="sw" style="background:${b?`repeating-linear-gradient(90deg,${a} 0 6px,${b} 6px 9px)`:a}"></span>`}
+function pageChips(c){return c.pg.map(p=>`<button class="chip lnk" data-go="${p}" data-c="${c.id}">${esc(PG[p].t)}</button>`).join('')}
+function condTxt(c){if(!c)return'always';return parseCond(c).map(a=>a.map(t=>(t.neg?'not ':'')+termTxt(t)).join(' and ')).join(', or ')}
+function termTxt(t){const v=t.v,m={ON:'ON',START:'START',OFF:'OFF',TAIL:'TAIL',HEAD:'HEAD',HI:'high',LO:'low',FLASH:'flash',INT:'intermittent'};
+ switch(t.k){case'key':return'key at '+v.split(',').join(' or ');case'light':return'light switch at '+v.split(',').join(' or ');case'dim':return'dimmer at '+v.split(',').map(x=>m[x]||x).join(' or ');
+ case'fw':return'front wiper switch at '+v.split(',').map(x=>m[x]||x).join(' or ');case'rw':return'rear wiper switch at '+v.split(',').map(x=>m[x]||x).join(' or ');
+ case'turn':return'turn signal '+(v==='L'?'left':'right');case'pw':return'master switch '+v.replace('_',' ').toLowerCase().replace('drv','driver').replace('pas','passenger').replace('rr','rear right').replace('rl','rear left').replace(' dn',' down');
+ case'pwd':return'door window switch '+v.replace('_',' ').toLowerCase().replace(' dn',' down');case'lk':return'lock switch: '+v.replace('_',' ').toLowerCase().replace('sw','master').replace('dkey','driver key').replace('pkey','passenger key');
+ case'hot':return endTxt(v)+' has 12 V';case'gnd':return endTxt(v)+' is grounded';case'self':return'its coil is energised';
+ case'ecu':return({MREL:'ECU has power and ground',FC:'ECU runs the pump (cranking or running)',FPR:'ECU sees cranking',INJ:'ECU fires injectors',IGT:'ECU sends IGT',ISC:'ECU drives the idle valve',W:'ECU lamp check (engine not running)',FPU:'ECU fuel pressure up command (not modelled)'})[v]||'ECU '+v;
+ case'charge':return'alternator not charging';case'retain':return'not (key OFF with driver door open)';case'flash':return'flasher powered (blinks)';
+ default:return({brake:'brake pedal pressed',reverse:'reverse gear',horn:'horn pressed',hazard:'hazard switch on',fwash:'front washer on',rwash:'rear washer on',door:'driver door open',wlock:'window lock on',keyin:'key in the lock',unlocked:'driver door unlocked'})[t.k]||t.k}}
+
+/* ================= panels ================= */
+const pb=$('#pb');
+function panel(){for(const b of $('#tabs').children)b.setAttribute('aria-selected',b.dataset.t===tab);
+ pb.innerHTML=tab==='live'?livePanel():tab==='info'?infoPanel():tab==='diag'?diagPanel():aboutPanel();pb.scrollTop=0}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;if(innerWidth<=900&&aside.classList.contains('min'))setSheet('');panel();badges();snap()};
+function tabCounts(){const nb=Object.values(marks).filter(m=>m.st==='bad').length;const b=$('#tabs [data-t=diag]');b.innerHTML='Diagnose'+(nb?`<span class="cnt">${nb}</span>`:'')}
+const CTL=[
+ {k:'key',l:'Ignition key',o:[['OFF','OFF'],['ON','ON'],['START','START']],pg:'*'},
+ {k:'run',l:'Engine',o:[[false,'Stopped'],[true,'Running']],pg:'power start charge efi ign sensors'},
+ {k:'light',l:'Light switch',o:[['OFF','OFF'],['TAIL','TAIL'],['HEAD','HEAD']],pg:'head tail'},
+ {k:'dim',l:'Dimmer',o:[['LO','Low'],['HI','High'],['FLASH','Flash']],pg:'head'},
+ {k:'turn',l:'Turn signal',o:[['L','Left'],['OFF','Off'],['R','Right']],pg:'turn'},
+ {k:'fw',l:'Front wiper',o:[['OFF','OFF'],['INT','INT'],['LO','LO'],['HI','HI']],pg:'wiper'},
+ {k:'rw',l:'Rear wiper',o:[['OFF','OFF'],['INT','INT'],['ON','ON']],pg:'wiper'},
+ {k:'pwWin',l:'Window',o:[['DRV','Driver'],['PAS','Passenger'],['RR','Rear R'],['RL','Rear L']],pg:'pwin'},
+ {k:'pwSrc',l:'Switch used',o:[['M','Master switch'],['D','Door switch']],pg:'pwin'},
+ {k:'pwDir',l:'Window switch',o:[['UP','Up'],['OFF','Released'],['DN','Down']],pg:'pwin'},
+ {k:'lk',l:'Door lock switches',o:[['OFF','Released'],['SW_LOCK','Master lock'],['SW_UNLOCK','Master unlock'],['DKEY_LOCK','Driver key lock'],['DKEY_UNLOCK','Driver key unlock'],['PKEY_LOCK','Pass. key lock'],['PKEY_UNLOCK','Pass. key unlock']],pg:'lock'}];
+const TOG=[['hazard','Hazard switch','turn'],['horn','Horn button','horn'],['brake','Brake pedal','stop sensors'],['reverse','Reverse gear','backup'],['fwash','Front washer','wiper'],['rwash','Rear washer','wiper'],['wlock','Window lock','pwin'],['door','Driver door open','head lock'],['keyin','Key in lock','lock'],['unlocked','Driver door unlocked','lock']];
+const rel=pg=>pg==='*'||pg.split(' ').includes(page);
+function segHtml(c){return`<div class="seg"><label>${esc(c.l)}</label><div>${c.o.map(([v,t])=>`<button data-k="${c.k}" data-v="${v}" aria-pressed="${S[c.k]===v}">${esc(t)}</button>`).join('')}</div></div>`}
+function livePanel(){
+ const pg=P();const here=new Set(Object.keys(pg.nodes));
+ const on=[...SIM.on].filter(id=>here.has(id)&&CP[id].kind!=='ecu');
+ let s=`<h3>${esc(pg.t)}</h3><p class="mut sm">Set the switches. Wires with 12 V glow orange; working parts light up.</p>`;
+ const miss=engineStatus(SIM);if(miss&&miss.length)s+=`<div class="warn">The engine could not run: ${esc(miss.join('; '))}.</div>`;
+ if(SIM.short.size)s+=`<div class="warn">Model check: 12 V and ground meet at ${esc([...SIM.short].slice(0,4).map(n=>endTxt(n.replace(/[~#].*$/,''))).join(', '))}.</div>`;
+ s+=`<h4>Working now on this page</h4><div class="runlist">${on.length?on.map(id=>`<span class="pill on">${esc(tagOf(CP[id]))}</span>`).join(''):'<span class="mut sm">Nothing on this page is powered.</span>'}</div>`;
+ const nb=Object.values(marks).filter(m=>m.st==='bad').length;
+ if(nb&&U.fsim)s+=`<p class="sm mut">${nb} part${nb>1?'s are':' is'} marked faulty and treated as open circuit.</p>`;
+ s+=`<h4>Controls for this page</h4>`+CTL.filter(c=>rel(c.pg)).map(segHtml).join('')+`<div class="tg">${TOG.filter(t=>rel(t[2])).map(([k,l])=>`<button data-tk="${k}" aria-pressed="${!!S[k]}">${esc(l)}</button>`).join('')}</div>`;
+ const others=CTL.filter(c=>!rel(c.pg)),ot=TOG.filter(t=>!rel(t[2]));
+ s+=`<details><summary>All other controls</summary>${others.map(segHtml).join('')}<div class="tg">${ot.map(([k,l])=>`<button data-tk="${k}" aria-pressed="${!!S[k]}">${esc(l)}</button>`).join('')}</div></details>`;
+ s+=`<h4>View</h4><label class="chk"><input type="checkbox" id="o-live" ${U.live?'checked':''}> Show live 12 V and working parts</label><label class="chk"><input type="checkbox" id="o-fsim" ${U.fsim?'checked':''}> Parts marked faulty break the circuit</label><div class="acts"><button class="btn" id="o-reset">Reset switches</button></div>`;
+ return s}
+pb.addEventListener('click',e=>{const t=e.target;
+ const b=t.closest('button');if(!b)return;
+ if(b.dataset.k){let v=b.dataset.v;if(v==='true')v=true;else if(v==='false')v=false;S[b.dataset.k]=v;if(b.dataset.k==='key'&&v!=='ON')S.run=false;if(b.dataset.k==='run'&&v)S.key='ON';paint();panel();return}
+ if(b.dataset.tk){S[b.dataset.tk]=!S[b.dataset.tk];paint();panel();return}
+ if(b.id==='o-reset'){S={...S0};paint();panel();return}
+ if(b.dataset.go){const c=b.dataset.c;goPage(b.dataset.go,c?{k:'c',id:c}:undefined,c);return}
+ if(b.dataset.show){show(b.dataset.show);return}
+ if(b.dataset.sel){const[k,id]=b.dataset.sel.split('|');if(k==='w')show('w'+id);else if(k==='x')show('x:'+id);else{const c=CP[id];tab='info';goPage(c.pg.includes(page)?page:c.pg[0],{k:'c',id},id)}return}
+ if(b.dataset.mark){const[id,st]=b.dataset.mark.split('|');if(st==='clear')delete marks[id];else marks[id]={st,sym:marks[id]?.sym||'dead'};DX=null;paint();panel();return}
+ if(b.dataset.ex){example(b.dataset.ex);return}
+ if(b.id==='d-clear'){marks={};DX=null;paint();panel();return}
+ if(b.id==='d-thru'){U.thru=!U.thru;paint();panel();return}
+});
+pb.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='o-live'){U.live=t.checked;paint()}else if(t.id==='o-fsim'){U.fsim=t.checked;paint()}
+ else if(t.dataset.sym){marks[t.dataset.sym].sym=t.value;DX=null;panel();badges();snap()}});
+function markBtns(id){const m=marks[id];return`<div class="acts">${m?.st==='bad'?'':`<button class="btn bad" data-mark="${esc(id)}|bad">Mark faulty</button>`}${m?.st==='ok'?'':`<button class="btn ok" data-mark="${esc(id)}|ok">Mark as working</button>`}${m?`<button class="btn" data-mark="${esc(id)}|clear">Clear mark</button>`:''}</div>${m?`<p class="sm">${m.st==='bad'?'Marked faulty. See the Diagnose tab.':'Marked as working: the diagnosis uses this to rule things out.'}</p>`:''}`}
+function infoPanel(){
+ if(!sel)return`<h3>Nothing selected</h3><p>Tap a wire to trace its circuit, a part to see its pins, or a small connector box (for example <span class="chip">EA2·6</span>) to see that connector pin.</p><p class="mut sm">Pan by dragging. Zoom with the mouse wheel, a pinch, or the + and − buttons.</p>`;
+ if(sel.k==='w')return wireInfo(sel.id);if(sel.k==='x')return inlInfo(sel.id);return compInfo(sel.id)}
+function netList(nodes){const ni=netInfo(nodes);const by={};for(const p of ni.pins){const c=compOf(p);(by[c]=by[c]||[]).push(pinOf(p))}
+ const rows=Object.entries(by).sort((a,b)=>tagOf(CP[a[0]]).localeCompare(tagOf(CP[b[0]])));
+ return`<table><tr><th>Part</th><th>Pin</th><th>On page</th></tr>${rows.map(([c,ps])=>`<tr><td><button class="lnk" data-sel="c|${esc(c)}">${esc(tagOf(CP[c]))}</button><br><span class="mut sm">${esc(CP[c].name)}</span></td><td>${esc(ps.filter(Boolean).join(', ')||'–')}</td><td>${pageChips(CP[c])}</td></tr>`).join('')}</table>${ni.ips.size?`<p class="sm mut">Through connector pins: ${[...ni.ips].map(n=>`<button class="chip lnk" data-sel="x|${esc(n)}">${esc(compOf(n)+'·'+pinOf(n))}</button>`).join('')}</p>`:''}`}
+function runTxt(k){const r=RUNS[k];let s=endTxt(r.a);r.seq.forEach((w,j)=>{s+=` —${WS[w].col}→ `+(j<r.via.length?`[${compOf(r.via[j])}·${pinOf(r.via[j])}]`:endTxt(r.b))});return s}
+function wireInfo(i){const w=WS[i];const n0=endNode(i,w.a);
+ let s=`<h3>${swatch(w.col)}${esc(w.col==='CABLE'?'Battery cable':w.col==='BUS'?'Bus bar':w.col+' wire')}</h3><p class="mut sm">${esc(colName(w.col))} · ${esc(refTxt(w.ref))}</p>`;
+ s+=`<p><b>From</b> ${esc(endTxt(w.a))} ${liveTxt(endNode(i,w.a))}<br><b>To</b> ${esc(endTxt(w.b))} ${liveTxt(endNode(i,w.b))}</p>`;
+ if(RUNS[RUNOF[i]].seq.length>1)s+=`<p class="sm"><b>Whole run:</b> ${esc(runTxt(RUNOF[i]))}</p>`;
+ if(w.check)s+=`<div class="chkf"><b>Check this:</b> ${esc(w.check)}</div>`;if(w.note)s+=`<div class="note">${esc(w.note)}</div>`;
+ s+=markBtns('w'+i);
+ s+=`<h4>Everything on this circuit</h4><div class="acts"><button class="btn" id="d-thru" aria-pressed="${U.thru}">${U.thru?'Stop at fuses and switches':'Follow through fuses and closed switches'}</button></div>`+netList(netOf(n0,U.thru));
+ return s}
+function inlInfo(n){const ws=INL[n];
+ let s=`<h3>Connector ${esc(compOf(n))}, pin ${esc(pinOf(n))}</h3><p class="mut sm">Wire-to-wire connector between two harnesses.</p><table><tr><th>Side</th><th>Wire</th><th>Goes to</th></tr>${ws.map((w,j)=>{const W=WS[w];const far=W.a===n?W.b:W.a;return`<tr><td>${j+1}</td><td><button class="lnk" data-sel="w|${w}">${swatch(W.col)}${esc(W.col)}</button></td><td>${esc(endTxt(far))} ${liveTxt(n+'#'+j)}</td></tr>`}).join('')}</table>`;
+ const others=(CODES[compOf(n)]||[]).filter(x=>x!==n);if(others.length)s+=`<p class="sm">Other pins of ${esc(compOf(n))}: ${others.map(x=>`<button class="chip lnk" data-sel="x|${esc(x)}">${esc(pinOf(x))}</button>`).join('')}</p>`;
+ s+=markBtns('x:'+n);s+=`<h4>Everything on this circuit</h4><div class="acts"><button class="btn" id="d-thru" aria-pressed="${U.thru}">${U.thru?'Stop at fuses and switches':'Follow through fuses and closed switches'}</button></div>`+netList(netOf(n+'#0',U.thru));return s}
+function compInfo(id){const c=CP[id];
+ let s=`<h3>${esc(tagOf(c))}</h3><p>${esc(c.name)}</p><p class="mut sm">${esc(KNAME[c.kind]||c.kind)}${c.loc?' · '+esc(c.loc):''}${c.ref?' · '+esc(refTxt(c.ref)):''}</p>`;
+ if(c.kind!=='sp')s+=`<p class="sm">Shown on: ${pageChips(c)}</p>`;
+ if(U.live&&SIM.on.has(id))s+=`<p><span class="pill on">Working now</span></p>`;
+ if(c.check)s+=`<div class="chkf"><b>Check this:</b> ${esc(c.check)}</div>`;if(c.note)s+=`<div class="note">${esc(c.note)}</div>`;
+ s+=markBtns(id);
+ const pins=c.kind==='sp'?['']:Object.keys(c.pins);
+ s+=`<h4>${c.kind==='sp'?'Wires at this splice':'Pins'}</h4><table><tr><th>Pin</th><th>Wires</th><th>Now</th></tr>`;
+ for(const p of pins){const n=p?id+'.'+p:id;const ws=WS.map((w,i)=>[w,i]).filter(([w])=>w.a===n||w.b===n);
+  const node=STAR.has(c.kind)?n:n;
+  s+=`<tr><td>${esc(p||'–')}${p&&c.pins[p]!==p?`<br><span class="mut sm">${esc(c.pins[p])}</span>`:''}</td><td>${ws.length?ws.map(([w,i])=>`<button class="lnk" data-sel="w|${i}">${swatch(w.col)}${esc(w.col)}</button> to ${esc(endTxt(w.a===n?w.b:w.a))}`).join('<br>'):'<span class="mut">–</span>'}</td><td>${liveTxt(node)}</td></tr>`}
+ s+='</table>';
+ if(c.links.length){s+=`<h4>How it works in this model</h4><ul class="sm">${c.links.map(l=>`<li>${esc(linkTxt(c,l))}</li>`).join('')}</ul>`}
+ return s}
+function linkTxt(c,l){const[p,q,k,cond]=l;const P=x=>c.pins[x]&&c.pins[x]!==x?`${x} (${c.pins[x]})`:x;
+ switch(k){case'c':return`${P(p)} to ${P(q)}: always connected`;case'L':return`${P(p)} to ${P(q)}: the working load (it runs when one side has 12 V and the other is grounded)`;
+ case'k':return`${P(p)} to ${P(q)}: relay coil`;case's':return`${P(p)} to ${P(q)}: contact closed when ${condTxt(cond)}`;case'e':return`${P(p)} to ${P(q)}: electronic output, on when ${condTxt(cond)}`;
+ case'd':return`${P(p)} to ${P(q)}: diode, current flows this way only`;case'c2':return`${P(p)} to ${P(q)}: internal signal link`;default:return`${P(p)} to ${P(q)}: signal only (${k}), not simulated`}}
+
+/* ================= diagnosis ================= */
+const PRI={fuse:.8,fl:.4,res:.3,splice:.3,jc:.35,bus:.08,ground:.75,strap:.45,battery:.6,wire:.25,relayc:.6,relayk:.35,switch:.6,ecu:.12,module:.3,load:.7,pin:.45,sensor:.4,diode:.25,socket:.3};
+const MOD={dead:{fuse:1.6,fl:1.3,relayc:1.3,relayk:1.2,load:1.2,ground:1.1,pin:.9,wire:.9},
+ inter:{fuse:.25,fl:.3,relayc:1.4,switch:1.6,pin:1.9,ground:1.6,wire:1.4,splice:1.4,jc:1.6,strap:1.2,relayk:.7},
+ weak:{fuse:.08,fl:.5,relayc:1.7,switch:1.7,pin:1.7,jc:1.5,ground:2.2,strap:2.2,battery:2.2,wire:.7,ecu:.2,module:.4,relayk:.3,load:1.1,diode:.6},
+ blows:{fuse:.02,fl:.05,wire:2.6,load:1.8,pin:.9,splice:1.1,jc:.8,relayc:.1,relayk:.8,switch:.3,ground:.02,strap:.02,battery:.02,ecu:.3,module:.6,sensor:.1,bus:.02,res:.4,diode:.5},
+ stuck:{relayc:2.2,switch:2,ecu:1.3,module:1.2,wire:1.2,fuse:.02,fl:.02,ground:.05,strap:.05,battery:.02,load:.3,pin:.3,relayk:.3,splice:.2,jc:.2,res:.1,sensor:.1,bus:.02,diode:.8}};
+const SYM={dead:'Does not work at all',inter:'Works sometimes',weak:'Weak, slow or dim',blows:'Blows its fuse',stuck:'Will not switch off'};
+const SYMWHY={dead:'A dead circuit is usually an open circuit: a blown fuse, a failed relay or switch contact, a broken wire or a lost ground.',inter:'Intermittent faults are mostly loose or corroded terminals, worn switch contacts and chafed wires that open with heat or vibration.',weak:'Weak, slow or dim points to extra resistance: corroded grounds, worn contacts, poor terminals, or a weak battery.',blows:'A blown fuse means a short to ground after that fuse: a chafed wire, a shorted part, or a pinched terminal.',stuck:'Something that will not switch off usually has welded relay contacts, a stuck switch, or a control wire shorted to ground.'};
+const PLUG=new Set(['relay','sw','lamp','lamp2','motor','alt','ecu','module','coil','sensor','horn','res','inj','act','flasher','starter','diode','filter','socket']);
+const PRE=[{},{key:'START'},{run:true},{light:'TAIL'},{light:'HEAD'},{light:'HEAD',dim:'HI'},{dim:'FLASH'},{turn:'L'},{turn:'R'},{hazard:true},{horn:true},{brake:true},{reverse:true},{fw:'LO'},{fw:'HI'},{fw:'INT'},{fwash:true},{rw:'ON'},{rw:'INT'},{rwash:true},
+ {lk:'SW_LOCK'},{lk:'SW_UNLOCK'},{lk:'DKEY_LOCK'},{lk:'DKEY_UNLOCK'},{lk:'PKEY_LOCK'},{lk:'PKEY_UNLOCK'},{door:true,key:'OFF'},{keyin:true},
+ ...['DRV','PAS','RR','RL'].flatMap(w=>['UP','DN'].flatMap(d=>[{pwWin:w,pwDir:d,pwSrc:'M'},...(w==='DRV'?[]:[{pwWin:w,pwDir:d,pwSrc:'D'}])]))];
+const SCN=new Map();
+function simFor(st){const k=JSON.stringify(st);let s=SCN.get(k);if(!s){s=simulate(st,false,true);s.cc=new Map();SCN.set(k,s)}return s}
+function stTxt(st){const d=Object.keys(S0).filter(k=>st[k]!==S0[k]);const L={key:'key',run:'engine',light:'light switch',dim:'dimmer',turn:'turn signal',fw:'front wiper',rw:'rear wiper',pwWin:'window',pwDir:'window switch',pwSrc:'switch',lk:'lock switch'};
+ return['key '+st.key,...d.filter(k=>k!=='key').map(k=>typeof st[k]==='boolean'?(TOG.find(t=>t[0]===k)?.[1]||k).toLowerCase()+(k==='run'?' running':''):`${L[k]||k} ${String(st[k]).toLowerCase().replace('_',' ')}`)].join(', ')}
+function itemNodes(id){if(/^w\d+$/.test(id)){const i=+id.slice(1),w=WS[i];return[endNode(i,w.a),endNode(i,w.b)]}if(id.startsWith('x:'))return[id.slice(2)+'#0',id.slice(2)+'#1'];
+ const c=CP[id];if(!c)return[];if(c.kind==='sp')return[c.id];return Object.keys(c.pins).map(p=>c.id+'.'+p)}
+function scenario(id){const c=CP[id];const ld=c?E.map((e,i)=>[e,i]).filter(([e])=>e.comp===id&&(e.k==='L'||e.k==='k')).map(([,i])=>i):[];
+ const ns=itemNodes(id);
+ const test=ld.length?s=>ld.some(i=>s.ener.has(i)):s=>ns.some(n=>s.hot.has(n)&&!s.gnd.has(n)&&!n.startsWith('#'));
+ const cands=[S,...PRE.map(p=>({...S0,...p}))];
+ for(const st of cands){const s=simFor(st);if(test(s))return{sim:s,st,found:true}}
+ return{sim:simFor(S),st:S,found:false}}
+function bfsA(sim,start,skip){const dir=start==='BAT.P'?'h':'g';const par=new Map([[start,-1]]),q=[start];
+ for(let h=0;h<q.length;h++){const n=q[h];for(const i of ADJ.get(n)||[]){if(!sim.act[i])continue;const e=E[i];if(e.el===skip)continue;if(e.k==='d'&&(dir==='h'?e.a!==n:e.b!==n))continue;const m=e.a===n?e.b:e.a;if(!par.has(m)){par.set(m,i);q.push(m)}}}return par}
+function chain(sim,start,target){const key=start+'>'+target;if(sim.cc.has(key))return sim.cc.get(key);
+ const par=sim.cc.get(start)||(sim.cc.set(start,bfsA(sim,start)),sim.cc.get(start));let res=null;
+ if(par.has(target)){const path=[];let n=target;while(par.get(n)!==-1){const e=E[par.get(n)];path.push(e.el);n=e.a===n?e.b:e.a}
+  const els=[...new Set(path.reverse())];res={els,crit:new Set(els.filter(el=>!bfsA(sim,start,el).has(target)))}}
+ sim.cc.set(key,res);return res}
+function depsOf(id){
+ const sc=scenario(id),sim=sc.sim,out=new Map(),seen=new Set();
+ const add=(el,crit,depth,role)=>{const o=out.get(el);if(!o)out.set(el,{crit,depth,roles:[role]});else{o.crit=o.crit||crit;o.depth=Math.min(o.depth,depth);if(!o.roles.includes(role))o.roles.push(role)}};
+ const conn=(cid,depth,role)=>{if(cid&&PLUG.has(CP[cid]?.kind)){add('conn:'+cid,true,depth,role);ELI['conn:'+cid]??={t:'pin',label:`Connector and terminals at ${tagOf(CP[cid])}`,comp:cid,el:'conn:'+cid}}};
+ const nodeChain=(n,depth,who)=>{if(depth>5)return;if(sim.hot.has(n)&&!sim.gnd.has(n))chainAdd(chain(sim,'BAT.P',n),depth,`In the supply to ${who}`);else if(sim.gnd.has(n)&&!sim.hot.has(n))chainAdd(chain(sim,'BAT.N',n),depth,`In the ground path of ${who}`)};
+ function chainAdd(res,depth,role){if(!res)return;for(const el of res.els){add(el,res.crit.has(el),depth,role);const inf=ELI[el];if(!inf)continue;
+  if(inf.k&&inf.k!=='c'&&inf.k!=='w')conn(inf.comp,depth,role);if(inf.cond)condDeps(inf,depth+1)}}
+ function condDeps(inf,depth){if(depth>5||seen.has('c'+inf.el))return;seen.add('c'+inf.el);const c=CP[inf.comp],who=tagOf(c);
+  for(const a of parseCond(inf.cond))for(const t of a){if(t.neg)continue;
+   if(t.k==='self')coilDeps(inf.comp,depth);
+   else if(t.k==='hot'||t.k==='gnd')nodeChain(t.v,depth,`the control signal of ${who}`);
+   else if(t.k==='ecu'){modDeps('ECU',depth);if(sim.hot.has('ECU.STA'))nodeChain('ECU.STA',depth+1,'the ECU starter signal (STA)')}
+   else if(t.k==='flash'||t.k==='charge')modDeps(inf.comp,depth)}
+  if(inf.k==='e'){modDeps(inf.comp,depth);for(const p of inf.need||[])nodeChain(inf.comp+'.'+p,depth,`${who} pin ${p}`)}}
+ function coilDeps(cid,depth){if(seen.has('k'+cid)||depth>5)return;seen.add('k'+cid);const c=CP[cid];
+  for(const l of c.links.filter(l=>l[2]==='k')){add(`${cid}:${l[0]}-${l[1]}`,true,depth,`Coil that switches the ${tagOf(c)}`);for(const p of[l[0],l[1]])nodeChain(cid+'.'+p,depth,`the ${tagOf(c)} coil`)}}
+ function modDeps(cid,depth){if(seen.has('m'+cid)||depth>5)return;seen.add('m'+cid);const c=CP[cid];
+  for(const l of c.links.filter(l=>l[2]==='L')){add(cid,true,depth,`${tagOf(c)}, which controls this circuit`);for(const p of[l[0],l[1]])nodeChain(cid+'.'+p,depth,tagOf(c))}
+  conn(cid,depth,`Wiring of the ${tagOf(c)}`)}
+ if(/^w\d+$/.test(id)||id.startsWith('x:')){add(id,true,0,id.startsWith('x:')?'The connector pin itself':'The wire itself');for(const n of itemNodes(id))nodeChain(n,0,'this wire')}
+ else{const c=CP[id],who=tagOf(c);seen.add('m'+id);
+  for(const l of c.links){if(!['c','L','s','k','e','d','c2'].includes(l[2]))continue;const el=(l[2]==='c'||l[2]==='L')?id:`${id}:${l[0]}-${l[1]}`;add(el,true,0,'Part of the faulty item itself');const inf=ELI[el];if(inf?.cond)condDeps(inf,1)}
+  if(ELI[id])add(id,true,0,'Part of the faulty item itself');
+  conn(id,0,'The faulty item\'s own connector');for(const n of itemNodes(id))nodeChain(n,0,who)}
+ add('BAT',true,1,'Feeds every circuit');
+ return{deps:out,sc}}
+function testFor(el,inf,when){
+ switch(inf.t){
+ case'fuse':return`Pull it and check it with an ohmmeter, or leave it in and, with ${when}, check for 12 V on both test points on top of the fuse.`;
+ case'fl':return'Check continuity across the link with the battery disconnected. Look for a swollen or soft spot and for corrosion at its terminals.';
+ case'ground':return`Voltage-drop test with ${when}: meter between this ground and the battery − post. More than about 0.2 V means a bad ground. Clean the bolt, the eyelet and the paint under it.`;
+ case'strap':return'Voltage-drop test while the load runs (crank the engine for cable faults): meter across each end of the strap or cable. More than about 0.3 V means clean or replace it.';
+ case'battery':return'Check resting voltage (about 12.6 V when full). For a crank fault, watch the voltage while cranking; it should stay above about 9.6 V.';
+ case'wire':{const w=WS[inf.w];return`Disconnect both ends (${endTxt(w.a)} and ${endTxt(w.b)}). End-to-end resistance should be under 1 Ω and there should be no continuity to ground. Flex the harness while you watch the meter.`}
+ case'relayc':return el==='ST:30-M'?'With the key in START, measure terminal 50 (over about 10 V) and the motor lead. If 50 and 30 have voltage and the motor lead has none, the solenoid contacts are worn.':`With ${when}: the input contact should have 12 V and the output should be within 0.2 V of it when the relay clicks. Try a known good relay of the same type.`;
+ case'relayk':return`Remove the relay and measure the coil resistance; compare it with the factory manual. Then check for 12 V on the coil feed and a good ground on the other coil pin with ${when}.`;
+ case'switch':return`Voltage-drop test across the contact with ${when}: more than about 0.3 V means worn contacts. Also back-probe its input and output pins.`;
+ case'load':return'Feed the part directly with a fused jumper from the battery and a jumper to ground. If it works that way, the fault is in its wiring or control, not the part.';
+ case'ecu':return'Check the ECU +B and BATT supplies (12 V with key ON) and its E1, E01 and E02 grounds (under 0.1 V drop) first. An ECU fault is rare compared with its power, grounds and inputs.';
+ case'module':return`Check its power and ground, then its input signal with ${when}.`;
+ case'sensor':return'Unplug it and measure its resistance; compare it with the factory manual. Check the signal wires for continuity to the ECU.';
+ case'pin':return'Unplug it and look for green corrosion, pushed-back or spread terminals and broken locks. Then wiggle-test the plug with a meter on the circuit.';
+ case'splice':return'Splices are inside the harness tape. Measure voltage on the wires each side of it; if one side has voltage and the other does not, open the harness at that spot.';
+ case'jc':return'Unplug the junction connector, check its terminals for corrosion, and check continuity between its linked pins.';
+ case'bus':return'This is inside the fuse or relay block. Check for 12 V on every fuse it feeds; if all are dead, check the block input.';
+ case'diode':return'Unplug it and test with the meter diode range: about 0.5 to 0.7 V one way, open the other way.';
+ case'socket':return'Check the socket for corrosion and loose pins.';
+ case'res':return'Measure its resistance (compare with the factory manual) and inspect its connector for heat damage.'}return''}
+let DX=null;
+function diagnose(){
+ const bad=Object.entries(marks).filter(([,m])=>m.st==='bad'),ok=Object.entries(marks).filter(([,m])=>m.st==='ok');
+ if(!bad.length)return null;
+ const B=bad.map(([id,m])=>({id,sym:m.sym||'dead',...depsOf(id)})),O=ok.map(([id])=>({id,...depsOf(id)}));
+ for(const t of B)if(t.sym==='blows'){
+  t.allow=new Set();for(const[el,d]of t.deps)if(d.depth===0&&/itself|own connector/.test(d.roles.join()))t.allow.add(el);
+  const sim=t.sc.sim;
+  for(const n of itemNodes(t.id)){if(!(sim.hot.has(n)&&!sim.gnd.has(n)))continue;const ch=chain(sim,'BAT.P',n);if(!ch)continue;let fi=-1;ch.els.forEach((el,k)=>{if(['fuse','fl'].includes(ELI[el]?.t))fi=k});if(fi<0)continue;
+   const fz=ch.els[fi];t.fuse=ELI[fz].label;ch.els.slice(fi+1).forEach(x=>t.allow.add(x));
+   E.forEach((e,i)=>{if((e.k!=='L'&&e.k!=='k')||e.comp===t.id)return;const fn=[e.a,e.b].find(m=>sim.hot.has(m)&&!sim.gnd.has(m));if(!fn)return;const c2=chain(sim,'BAT.P',fn);if(!c2?.crit.has(fz))return;
+    const role=`Also fed by the ${t.fuse}: a short here blows the same fuse`;const k2=c2.els.indexOf(fz);
+    for(const x of[e.k==='L'?e.comp:e.el,...c2.els.slice(k2+1)]){t.allow.add(x);if(!t.deps.has(x))t.deps.set(x,{crit:true,depth:1,roles:[role]})}})}}
+ const cand=new Map();
+ for(const t of B)for(const[el,d]of t.deps){const inf=ELI[el];if(!inf)continue;
+  let s=(PRI[inf.t]??.3)*(MOD[t.sym][inf.t]??1)*(d.crit?1:.3)*(.72**d.depth);
+  if(t.allow&&!t.allow.has(el))s*=.03;
+  if(!cand.has(el))cand.set(el,{el,inf,per:[],crit:true});const c=cand.get(el);c.per.push({t,s,d});c.crit=c.crit&&d.crit}
+ const F=B.length,list=[];
+ for(const c of cand.values()){const cover=new Set(c.per.map(p=>p.t.id)).size;let s=c.per.reduce((a,b)=>a+b.s,0)/F*(cover===F?1:.45)*(1+.5*(cover-1));
+  c.ex=[];for(const o of O){const d=o.deps.get(c.el);if(d&&d.crit){const weak=c.per.some(p=>p.t.sym==='weak'||p.t.sym==='inter')&&['battery','strap','ground'].includes(c.inf.t);s*=weak?.5:.12;c.ex.push(o.id)}}
+  if(marks[c.el]?.st==='ok')s*=.05;
+  c.s=s;c.cover=cover;list.push(c)}
+ const tot=list.reduce((a,b)=>a+b.s,0)||1;list.forEach(c=>c.pct=c.s/tot*100);list.sort((a,b)=>b.s-a.s);
+ return{B,O,list}}
+const itemName=id=>/^w\d+$/.test(id)?`${WS[+id.slice(1)].col} wire, ${endTxt(WS[+id.slice(1)].a)} to ${endTxt(WS[+id.slice(1)].b)}`:id.startsWith('x:')?ELI[id].label:`${tagOf(CP[id])} (${CP[id].name})`;
+function selOf(el){if(/^w\d+$/.test(el))return'w|'+el.slice(1);if(el.startsWith('x:'))return'x|'+el.slice(2);const c=elComp(el);return c?'c|'+c:''}
+function diagPanel(){
+ const ids=Object.keys(marks);
+ let s=`<h3>Find the fault</h3>`;
+ if(!ids.length)return s+`<p>Select a part or wire that misbehaves and press <b>Mark faulty</b>. Then pick the symptom here. Mark parts that still work as <b>working</b>: that rules out everything they share.</p><p class="mut sm">The list ranks the parts the faulty item depends on: its fuse, relay and switch contacts, wires, connectors and grounds. Common causes rank higher, and anything shared by two faulty items ranks higher still.</p><h4>Try an example</h4><div class="acts"><button class="btn" data-ex="pump">Fuel pump dead</button><button class="btn" data-ex="tail">Both tail lights dead</button><button class="btn" data-ex="pw">Passenger window dead</button></div>`;
+ s+=ids.map(id=>{const m=marks[id];return`<div class="mk ${m.st}"><div class="h"><button class="lnk" data-sel="${esc(selOf(id))}">${esc(itemName(id))}</button><button class="btn" data-mark="${esc(id)}|clear" aria-label="Remove">✕</button></div>${m.st==='bad'?`<select data-sym="${esc(id)}" aria-label="Symptom">${Object.entries(SYM).map(([k,v])=>`<option value="${k}" ${m.sym===k?'selected':''}>${v}</option>`).join('')}</select>`:'<span class="sm">Works</span>'}</div>`}).join('');
+ if(!DX)DX=diagnose();
+ if(!DX)return s+`<p class="mut">Mark at least one item faulty.</p><div class="acts"><button class="btn" id="d-clear">Clear all marks</button></div>`;
+ const seenT=new Set();
+ s+=DX.B.map(t=>{let o='';const a=`<b>${esc(SYM[t.sym])}:</b> ${esc(SYMWHY[t.sym])}${t.fuse?` The protecting fuse is the ${esc(t.fuse)}.`:''}`;if(!seenT.has(a)){seenT.add(a);o+=`<p class="sm">${a}</p>`}
+  const b=`Analysed with ${esc(stTxt(t.sc.st))}${t.sc.found?'':' (this item has no power in any preset, so the current switch positions were used)'}.`;if(!seenT.has(b)){seenT.add(b);o+=`<p class="sm mut">${b}</p>`}return o}).join('');
+ s+=`<h4>Most likely causes</h4>`;
+ const when=DX.B[0]?stTxt(DX.B[0].sc.st):'the circuit on';
+ s+=DX.list.slice(0,12).map((c,i)=>`<div class="cand"><div class="h"><span class="rk">${i+1}</span><div><b>${esc(c.inf.label)}</b> <span class="mut sm">${c.pct.toFixed(0)} %</span></div></div><div class="bar"><i style="width:${Math.min(100,c.pct*1.6).toFixed(0)}%"></i></div><p class="t">${esc(c.per.map(p=>p.d.roles[0]).filter((v,j,a)=>a.indexOf(v)===j).slice(0,2).join('. '))}.${c.cover>1?' Shared by all faulty items.':''}${c.ex.length?' Shared with something that works, so less likely.':''}</p><p class="t mut">${esc(testFor(c.el,c.inf,when))}</p>${selOf(c.el)?`<button class="lnk sm" data-show="${esc(c.el)}">Show on diagram</button>`:''}</div>`).join('');
+ s+=`<div class="acts"><button class="btn" id="d-clear">Clear all marks</button></div><p class="mut sm">This ranking is a guide for where to test first. It uses typical failure rates, not data for your truck.</p>`;
+ return s}
+function badges(){const g=$('#bdg');if(!g)return;if(tab!=='diag'||!Object.keys(marks).length){g.innerHTML='';return}if(!DX)DX=diagnose();if(!DX){g.innerHTML='';return}
+ const used=new Set();g.innerHTML=DX.list.slice(0,8).map((c,i)=>{const p=elPos(c.el);if(!p)return'';const k=Math.round(p[0])+','+Math.round(p[1]);let y=p[1];while(used.has(Math.round(p[0])+','+Math.round(y)))y+=26;used.add(Math.round(p[0])+','+Math.round(y));return`<g class="bdg"><circle cx="${p[0]}" cy="${y}" r="12"/><text x="${p[0]}" y="${y}">${i+1}</text></g>`}).join('')}
+function example(k){marks={};DX=null;
+ if(k==='pump')marks.F35={st:'bad',sym:'dead'};
+ if(k==='tail'){marks.R17={st:'bad',sym:'dead'};marks.R18={st:'bad',sym:'dead'};marks.F1={st:'ok'}}
+ if(k==='pw'){marks.P11={st:'bad',sym:'dead'};marks.P10={st:'ok'}}
+ tab='diag';const id=Object.keys(marks)[0];const c=CP[id];goPage(c.pg[0],{k:'c',id},id);tab='diag';panel();badges()}
+
+/* ================= about ================= */
+function aboutPanel(){
+ const checks=[...Object.values(CP).filter(c=>c.check).map(c=>({id:c.id,sel:'c|'+c.id,t:tagOf(c),x:c.check})),...WS.map((w,i)=>[w,i]).filter(([w])=>w.check).map(([w,i])=>({sel:'w|'+i,t:`${w.col} wire, ${endTxt(w.a)} to ${endTxt(w.b)}`,x:w.check}))];
+ const nP=Object.values(CP).filter(c=>c.kind!=='sp').length;
+ return`<h3>About this diagram</h3>
+<p>Built for one truck: a 1996 FZJ80 Land Cruiser station wagon with the 1FZ-FE petrol engine, manual gearbox, right-hand drive, Australian market, power windows and swing-out back doors.</p>
+<p>Source: Toyota Land Cruiser Electrical Wiring Diagram supplement, August 1996, overall wiring diagram section. Part codes, connector codes, pin numbers, wire colours, fuses and ground points were transcribed from it. Each item shows its sheet and column. That book covers general-export markets, not the USA.</p>
+<p>The layout is generated by a graph layout program. It is not a copy of the Toyota drawings, and the notes are my own words. Use the factory manual for repairs.</p>
+<p class="sm mut">${nP} parts and connectors, ${WS.length} wires, ${Object.keys(INL).length} wire-to-wire connector pins. Built ${esc(DATA.built)}.</p>
+<h4>How to use it</h4><ul class="sm"><li>Pick a circuit in the list (☰ on a phone).</li><li>Tap a wire: the whole circuit lights up blue, on every page. The Details tab lists every part and pin on it.</li><li>Small boxes on wires such as <span class="chip">EA2·6</span> are connector pins between harnesses.</li><li>Dashed boxes ("to …") continue on another page; tap to go there.</li><li>Live tab: set the key and switches. Wires with 12 V glow orange; parts that work light up.</li><li>Mark a part faulty, pick the symptom in Diagnose, and get a ranked list of causes with a test for each.</li></ul>
+<h4>Model assumptions</h4><ul class="sm"><li>Ignition switch contacts follow the usual Toyota table (IG1 and IG2 at ON and START, ST1 at START).</li><li>Modules (ECU, light retainer relay, door lock relay, rear wiper relay, igniter, flasher) are modelled by what they switch, not by their insides.</li><li>The battery negative cable and the engine-to-body strap are added; these sheets do not draw them.</li><li>The flasher blinks; the engine "running" switch assumes the engine can run and warns if it could not.</li><li>Sensor signals (knock, crank angle, air flow) are shown but not simulated.</li></ul>
+<h4>Points to check on your truck (${checks.length})</h4><p class="sm mut">The book is unclear or has a variant here.</p>${checks.map(c=>`<div class="chkf"><button class="lnk" data-sel="${esc(c.sel)}">${esc(c.t)}</button>: ${esc(c.x)}</div>`).join('')}
+<h4>Not included</h4><p class="sm">Instrument cluster detail, panel illumination, air conditioning, sub fuel tank, cruise control, ABS, radio, accessory socket, mirrors and seat heaters.</p>`}
+
+/* ================= sheet (mobile) ================= */
+function setSheet(m){sheet=m;aside.classList.toggle('min',m==='min');aside.classList.toggle('max',m==='max');document.body.classList.toggle('sh-min',m==='min');document.body.classList.toggle('sh-max',m==='max');snap()}
+$('#grip').onclick=()=>setSheet(sheet==='min'?'':sheet===''?'max':'min');
+
+/* ================= boot ================= */
+let snapT;function snap(){if(!ready)return;clearTimeout(snapT);snapT=setTimeout(()=>{try{window.claude?.hot?.snapshot?.(()=>({S,U,marks,sel,tab,page,V,sheet}))}catch{}},150)}
+setInterval(()=>{if(!U.live||document.hidden)return;if(!(S.turn!=='OFF'||S.hazard))return;phase=!phase;paint();if(tab==='live'){}},450);
+function start(d){d=d||{};
+ if(d.S)S={...S0,...d.S};if(d.U)U={...U,...d.U};if(d.marks)marks=d.marks;if(d.sel!==undefined)sel=d.sel;if(d.tab)tab=d.tab;if(d.V)V=d.V;
+ const h=location.hash.slice(1);page=PG[h]?h:PG[d.page]?d.page:'power';
+ if(d.sheet!==undefined)setSheet(d.sheet);else if(innerWidth<=900)setSheet('min');
+ navHtml();render();if(!V[page])fit();else applyV();panel();ready=true;snap()}
+window.addEventListener('resize',()=>{if(V[page])applyV()});
+/* test hook, used by tools/test.js */
+window.fz={set(o){Object.assign(S,o);paint();panel()},reset(){S={...S0};marks={};DX=null;paint()},sim:()=>SIM,on:()=>[...SIM.on],short:()=>[...SIM.short],hot:n=>SIM.hot.has(n),gnd:n=>SIM.gnd.has(n),
+ mark(m){marks=m;DX=null;const d=diagnose();paint();return d?d.list.slice(0,10).map(c=>({el:c.el,label:c.inf.label,pct:+c.pct.toFixed(1)})):[]},goPage:id=>goPage(id),phase:v=>{phase=v;paint()}};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

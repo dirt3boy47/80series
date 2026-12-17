@@ -1,0 +1,12 @@
+{
+  "name": "fzj80-wiring",
+  "private": true,
+  "description": "Interactive wiring diagram explorer, 1996 FZJ80 Land Cruiser (Australia, 1FZ-FE)",
+  "scripts": {
+    "build": "node tools/build.js",
+    "test": "node tools/test.js"
+  },
+  "devDependencies": {
+    "elkjs": "0.9.3"
+  }
+}
