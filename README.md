@@ -12,6 +12,10 @@ Australian market, power windows, swing-out back doors. Open it in a browser.
 - Dashed "to …" boxes continue on another page. Tap one to go there.
 - Live tab: set the key, engine, lights, wipers, windows and lock switches. Wires at 12 V
   glow orange and parts that work light up.
+- Test tab: a meter procedure for the selected item: voltage walk on the supply and
+  ground sides (probe points numbered on the map, with pin and wire colour), voltage-drop
+  and resistance tests. Record each reading and it names the section where the fault is.
+  Pass values are general workshop guide values, not Toyota figures.
 - Mark parts, wires or connector pins Faulty (with a symptom) or Working. The Diagnose
   tab ranks likely causes and gives a test for each.
 

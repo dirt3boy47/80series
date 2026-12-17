@@ -106,6 +106,22 @@ select{min-height:40px;border-radius:8px;border:1px solid var(--line);background
 .cand .bar{height:6px;background:var(--soft);border-radius:3px;margin:5px 0}
 .cand .bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
 .cand .t{font-size:14px;margin:4px 0}
+.step{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px}
+.step .no{grid-row:span 3;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--sel);color:#fff}
+.step.gw .no{background:var(--case);color:var(--panel)}
+.step .ex{font-size:14px}.step .md{font-size:13px;color:var(--mut)}
+.step .rr{display:flex;gap:6px;flex-wrap:wrap}
+.step .rr button{border:1px solid var(--line);background:none;border-radius:8px;min-height:36px;padding:0 10px;font-size:14px;font-weight:600}
+.step .rr button[aria-pressed=true].y{background:var(--ok);border-color:var(--ok);color:#fff}
+.step .rr button[aria-pressed=true].n{background:var(--bad);border-color:var(--bad);color:#fff}
+.step.isok{border-color:var(--ok)}.step.isbad{border-color:var(--bad)}
+.btw{font-size:13px;color:var(--mut);margin:-2px 0 0 40px}
+.verdict{border:2px solid var(--bad);border-radius:10px;padding:10px;margin:10px 0}
+.verdict.ok{border-color:var(--ok)}
+ol.sm,ul.sm{padding-left:20px}ol.sm li,ul.sm li{margin:4px 0}
+.pb circle{fill:var(--sel);stroke:var(--paper);stroke-width:2}.pb.gw circle{fill:var(--case)}
+.pb text{fill:#fff;font-size:10px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.pb.gw text{fill:var(--paper)}
 details{margin:8px 0}
 summary{cursor:pointer;font-weight:600;min-height:32px}
 /* svg */
@@ -192,7 +208,7 @@ svg text{font-family:Barlow,system-ui,sans-serif;fill:var(--ink)}
 <aside id="side" class="">
  <button id="grip" aria-label="Resize panel"></button>
  <div id="tabs" role="tablist">
-  <button role="tab" data-t="live">Live</button><button role="tab" data-t="info">Details</button><button role="tab" data-t="diag">Diagnose</button><button role="tab" data-t="about">About</button>
+  <button role="tab" data-t="live">Live</button><button role="tab" data-t="info">Details</button><button role="tab" data-t="test">Test</button><button role="tab" data-t="diag">Diagnose</button><button role="tab" data-t="about">About</button>
  </div>
  <div id="pb"></div>
 </aside>
@@ -256,7 +272,7 @@ const elComp=el=>ELI[el]?.comp||(el.startsWith('conn:')?el.slice(5):null);
 /* ================= state ================= */
 const S0={key:'ON',run:false,light:'OFF',dim:'LO',turn:'OFF',hazard:false,horn:false,brake:false,reverse:false,fw:'OFF',fwash:false,rw:'OFF',rwash:false,pwWin:'DRV',pwDir:'OFF',pwSrc:'M',wlock:false,door:false,keyin:false,lk:'OFF',unlocked:false};
 const DSW={PAS:'P14',RR:'P16',RL:'P15'};
-let S={...S0},U={live:true,fsim:true,thru:false},marks={},sel=null,tab='live',page='power',V={},sheet='',phase=true,ready=false;
+let TID=null,TR={};let S={...S0},U={live:true,fsim:true,thru:false},marks={},sel=null,tab='live',page='power',V={},sheet='',phase=true,ready=false;
 const running=s=>s.run&&s.key==='ON';
 
 /* ================= conditions ================= */
@@ -423,7 +439,7 @@ function clickAt(t){
  else if(w)select({k:'w',id:+w.dataset.w});
  else if(c)select({k:'c',id:c.dataset.c});
  else{sel=null;paint();if(tab==='info')panel()}}
-function select(x){sel=x;if(tab!=='diag'||innerWidth>900)tab='info';if(innerWidth<=900&&aside.classList.contains('min'))setSheet('');paint();panel()}
+function select(x){sel=x;TID=null;if(tab!=='test'&&(tab!=='diag'||innerWidth>900))tab='info';if(innerWidth<=900&&aside.classList.contains('min'))setSheet('');paint();panel()}
 
 /* ================= pages / nav ================= */
 const nav=$('#nav'),aside=$('#side');
@@ -486,7 +502,7 @@ function termTxt(t){const v=t.v,m={ON:'ON',START:'START',OFF:'OFF',TAIL:'TAIL',H
 /* ================= panels ================= */
 const pb=$('#pb');
 function panel(){for(const b of $('#tabs').children)b.setAttribute('aria-selected',b.dataset.t===tab);
- pb.innerHTML=tab==='live'?livePanel():tab==='info'?infoPanel():tab==='diag'?diagPanel():aboutPanel();pb.scrollTop=0}
+ pb.innerHTML=tab==='live'?livePanel():tab==='info'?infoPanel():tab==='test'?testPanel():tab==='diag'?diagPanel():aboutPanel();pb.scrollTop=0}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;if(innerWidth<=900&&aside.classList.contains('min'))setSheet('');panel();badges();snap()};
 function tabCounts(){const nb=Object.values(marks).filter(m=>m.st==='bad').length;const b=$('#tabs [data-t=diag]');b.innerHTML='Diagnose'+(nb?`<span class="cnt">${nb}</span>`:'')}
 const CTL=[
@@ -525,6 +541,12 @@ pb.addEventListener('click',e=>{const t=e.target;
  if(b.id==='o-reset'){S={...S0};paint();panel();return}
  if(b.dataset.go){const c=b.dataset.c;goPage(b.dataset.go,c?{k:'c',id:c}:undefined,c);return}
  if(b.dataset.show){show(b.dataset.show);return}
+ if(b.dataset.test){openTest(b.dataset.test);return}
+ if(b.dataset.tr){const t=b.dataset.tr,j=t.lastIndexOf('|'),k=t.slice(0,j),v=t.slice(j+1);if(TR[k]===v)delete TR[k];else TR[k]=v;const y=pb.scrollTop;panel();pb.scrollTop=y;snap();return}
+ if(b.dataset.tapply){S={...S0,...JSON.parse(b.dataset.tapply)};paint();const y=pb.scrollTop;panel();pb.scrollTop=y;return}
+ if(b.dataset.tmark){for(const id of b.dataset.tmark.split(','))marks[id]={st:'bad',sym:'dead'};DX=null;paint();tab='diag';panel();return}
+ if(b.id==='t-copy'){const t=planText();navigator.clipboard?.writeText(t).then(()=>toast('Test plan copied'),()=>toast('Copy was blocked'));return}
+ if(b.id==='t-clear'){const id=testId();for(const k of Object.keys(TR))if(k.startsWith(id+'|'))delete TR[k];panel();snap();return}
  if(b.dataset.sel){const[k,id]=b.dataset.sel.split('|');if(k==='w')show('w'+id);else if(k==='x')show('x:'+id);else{const c=CP[id];tab='info';goPage(c.pg.includes(page)?page:c.pg[0],{k:'c',id},id)}return}
  if(b.dataset.mark){const[id,st]=b.dataset.mark.split('|');if(st==='clear')delete marks[id];else marks[id]={st,sym:marks[id]?.sym||'dead'};DX=null;paint();panel();return}
  if(b.dataset.ex){example(b.dataset.ex);return}
@@ -534,7 +556,7 @@ pb.addEventListener('click',e=>{const t=e.target;
 pb.addEventListener('change',e=>{const t=e.target;
  if(t.id==='o-live'){U.live=t.checked;paint()}else if(t.id==='o-fsim'){U.fsim=t.checked;paint()}
  else if(t.dataset.sym){marks[t.dataset.sym].sym=t.value;DX=null;panel();badges();snap()}});
-function markBtns(id){const m=marks[id];return`<div class="acts">${m?.st==='bad'?'':`<button class="btn bad" data-mark="${esc(id)}|bad">Mark faulty</button>`}${m?.st==='ok'?'':`<button class="btn ok" data-mark="${esc(id)}|ok">Mark as working</button>`}${m?`<button class="btn" data-mark="${esc(id)}|clear">Clear mark</button>`:''}</div>${m?`<p class="sm">${m.st==='bad'?'Marked faulty. See the Diagnose tab.':'Marked as working: the diagnosis uses this to rule things out.'}</p>`:''}`}
+function markBtns(id){const m=marks[id];return`<div class="acts"><button class="btn" data-test="${esc(id)}">Test steps</button>${m?.st==='bad'?'':`<button class="btn bad" data-mark="${esc(id)}|bad">Mark faulty</button>`}${m?.st==='ok'?'':`<button class="btn ok" data-mark="${esc(id)}|ok">Mark as working</button>`}${m?`<button class="btn" data-mark="${esc(id)}|clear">Clear mark</button>`:''}</div>${m?`<p class="sm">${m.st==='bad'?'Marked faulty. See the Diagnose tab.':'Marked as working: the diagnosis uses this to rule things out.'}</p>`:''}`}
 function infoPanel(){
  if(!sel)return`<h3>Nothing selected</h3><p>Tap a wire to trace its circuit, a part to see its pins, or a small connector box (for example <span class="chip">EA2·6</span>) to see that connector pin.</p><p class="mut sm">Pan by dragging. Zoom with the mouse wheel, a pinch, or the + and − buttons.</p>`;
  if(sel.k==='w')return wireInfo(sel.id);if(sel.k==='x')return inlInfo(sel.id);return compInfo(sel.id)}
@@ -603,7 +625,8 @@ function bfsA(sim,start,skip){const dir=start==='BAT.P'?'h':'g';const par=new Ma
 function chain(sim,start,target){const key=start+'>'+target;if(sim.cc.has(key))return sim.cc.get(key);
  const par=sim.cc.get(start)||(sim.cc.set(start,bfsA(sim,start)),sim.cc.get(start));let res=null;
  if(par.has(target)){const path=[];let n=target;while(par.get(n)!==-1){const e=E[par.get(n)];path.push(e.el);n=e.a===n?e.b:e.a}
-  const els=[...new Set(path.reverse())];res={els,crit:new Set(els.filter(el=>!bfsA(sim,start,el).has(target)))}}
+  const steps=[];n=target;while(par.get(n)!==-1){const e=E[par.get(n)];steps.push({n,el:e.el});n=e.a===n?e.b:e.a}steps.push({n:start,el:null});steps.reverse();
+  const els=[...new Set(path.reverse())];res={els,steps,crit:new Set(els.filter(el=>!bfsA(sim,start,el).has(target)))}}
  sim.cc.set(key,res);return res}
 function depsOf(id){
  const sc=scenario(id),sim=sc.sim,out=new Map(),seen=new Set();
@@ -692,16 +715,131 @@ function diagPanel(){
   const b=`Analysed with ${esc(stTxt(t.sc.st))}${t.sc.found?'':' (this item has no power in any preset, so the current switch positions were used)'}.`;if(!seenT.has(b)){seenT.add(b);o+=`<p class="sm mut">${b}</p>`}return o}).join('');
  s+=`<h4>Most likely causes</h4>`;
  const when=DX.B[0]?stTxt(DX.B[0].sc.st):'the circuit on';
- s+=DX.list.slice(0,12).map((c,i)=>`<div class="cand"><div class="h"><span class="rk">${i+1}</span><div><b>${esc(c.inf.label)}</b> <span class="mut sm">${c.pct.toFixed(0)} %</span></div></div><div class="bar"><i style="width:${Math.min(100,c.pct*1.6).toFixed(0)}%"></i></div><p class="t">${esc(c.per.map(p=>p.d.roles[0]).filter((v,j,a)=>a.indexOf(v)===j).slice(0,2).join('. '))}.${c.cover>1?' Shared by all faulty items.':''}${c.ex.length?' Shared with something that works, so less likely.':''}</p><p class="t mut">${esc(testFor(c.el,c.inf,when))}</p>${selOf(c.el)?`<button class="lnk sm" data-show="${esc(c.el)}">Show on diagram</button>`:''}</div>`).join('');
+ s+=DX.list.slice(0,12).map((c,i)=>`<div class="cand"><div class="h"><span class="rk">${i+1}</span><div><b>${esc(c.inf.label)}</b> <span class="mut sm">${c.pct.toFixed(0)} %</span></div></div><div class="bar"><i style="width:${Math.min(100,c.pct*1.6).toFixed(0)}%"></i></div><p class="t">${esc(c.per.map(p=>p.d.roles[0]).filter((v,j,a)=>a.indexOf(v)===j).slice(0,2).join('. '))}.${c.cover>1?' Shared by all faulty items.':''}${c.ex.length?' Shared with something that works, so less likely.':''}</p><p class="t mut">${esc(testFor(c.el,c.inf,when))}</p><div class="acts">${selOf(c.el)?`<button class="btn" data-show="${esc(c.el)}">Show on diagram</button>`:''}${markId(c.el)?`<button class="btn" data-test="${esc(markId(c.el))}">Test steps</button>`:''}</div></div>`).join('');
  s+=`<div class="acts"><button class="btn" id="d-clear">Clear all marks</button></div><p class="mut sm">This ranking is a guide for where to test first. It uses typical failure rates, not data for your truck.</p>`;
  return s}
-function badges(){const g=$('#bdg');if(!g)return;if(tab!=='diag'||!Object.keys(marks).length){g.innerHTML='';return}if(!DX)DX=diagnose();if(!DX){g.innerHTML='';return}
+function badges(){const g=$('#bdg');if(!g)return;if(tab==='test'){g.innerHTML=testBadges();return}if(tab!=='diag'||!Object.keys(marks).length){g.innerHTML='';return}if(!DX)DX=diagnose();if(!DX){g.innerHTML='';return}
  const used=new Set();g.innerHTML=DX.list.slice(0,8).map((c,i)=>{const p=elPos(c.el);if(!p)return'';const k=Math.round(p[0])+','+Math.round(p[1]);let y=p[1];while(used.has(Math.round(p[0])+','+Math.round(y)))y+=26;used.add(Math.round(p[0])+','+Math.round(y));return`<g class="bdg"><circle cx="${p[0]}" cy="${y}" r="12"/><text x="${p[0]}" y="${y}">${i+1}</text></g>`}).join('')}
 function example(k){marks={};DX=null;
  if(k==='pump')marks.F35={st:'bad',sym:'dead'};
  if(k==='tail'){marks.R17={st:'bad',sym:'dead'};marks.R18={st:'bad',sym:'dead'};marks.F1={st:'ok'}}
  if(k==='pw'){marks.P11={st:'bad',sym:'dead'};marks.P10={st:'ok'}}
  tab='diag';const id=Object.keys(marks)[0];const c=CP[id];goPage(c.pg[0],{k:'c',id},id);tab='diag';panel();badges()}
+
+
+/* ================= test procedure ================= */
+/* Guide values are common workshop rules of thumb, not Toyota figures. */
+const DROP={fuse:.1,fl:.1,pin:.1,jc:.1,relayc:.2,switch:.3,wire:.2,ground:.1,strap:.2,splice:.1,bus:.1,battery:.1,diode:.8};
+function markId(el){if(/^w\d+$/.test(el)||el.startsWith('x:'))return el;const c=elComp(el);return c&&CP[c]?c:null}
+function testId(){if(TID)return TID;if(sel)return sel.k==='w'?'w'+sel.id:sel.k==='x'?'x:'+sel.id:sel.id;return Object.keys(marks).find(k=>marks[k].st==='bad')||null}
+function openTest(id){TID=id;tab='test';const x=/^w\d+$/.test(id)?{k:'w',id:+id.slice(1)}:id.startsWith('x:')?{k:'x',id:id.slice(2)}:{k:'c',id};sel=x;
+ const pid=pageFor(id);if(innerWidth<=900&&aside.classList.contains('min'))setSheet('');if(pid&&pid!==page){goPage(pid,x);tab='test'}paint();panel();const pt=elPos(id);if(pt)focusOn(pt)}
+function physOf(n){if(n==='BAT.P')return{k:n,t:'Battery + post'};if(n==='BAT.N')return{k:n,t:'Battery − post'};
+ if(n==='#BODY')return{k:n,t:'Bare body metal near the part'};if(n==='#ENG')return{k:n,t:'Bare engine block metal'};
+ const base=n.replace(/[~#].*$/,'');if(isInl(base))return{k:base,t:`Connector ${compOf(base)} pin ${pinOf(base)}`,n:base,x:1};
+ const c=CP[compOf(base)];if(!c||c.kind==='sp'||c.kind==='bus')return null;
+ if(c.kind==='gnd')return{k:base,t:`Ground ${tagOf(c)} bolt`,n:base,g:1};
+ const p=pinOf(base);return{k:base,t:`${tagOf(c)} pin ${p}${c.pins[p]&&c.pins[p]!==p?' ('+c.pins[p]+')':''}`,n:base}}
+function walk(sim,start,target){const ch=target&&chain(sim,start,target);if(!ch)return null;const pts=[];let btw=[];
+ for(const st of ch.steps){if(st.el&&!btw.includes(st.el))btw.push(st.el);const ph=physOf(st.n);if(!ph)continue;
+  const last=pts[pts.length-1];if(last&&last.k===ph.k)continue;
+  const w=[...btw].reverse().find(e=>/^w\d+$/.test(e));ph.col=w?WS[+w.slice(1)].col:null;ph.node=st.n;ph.btw=btw.filter(e=>ELI[e]&&ELI[e].t!=='splice'&&ELI[e].t!=='bus');btw=[];pts.push(ph)}
+ return pts}
+function planFor(id){
+ const sc=scenario(id),sim=sc.sim,c=CP[id];
+ let cand=itemNodes(id);if(c){const L=c.links.find(l=>l[2]==='L')||c.links.find(l=>l[2]==='k');if(L)cand=[c.id+'.'+L[0],c.id+'.'+L[1],...cand]}
+ let hp=null,gp=null;for(const n of cand){if(!hp&&sim.hot.has(n)&&!sim.gnd.has(n))hp=n;else if(!gp&&sim.gnd.has(n)&&!sim.hot.has(n))gp=n}
+ const sup=walk(sim,'BAT.P',hp),gnd=walk(sim,'BAT.N',gp);
+ /* relay coils and module inputs that control this circuit */
+ const ctl=[];const seen=new Set();
+ for(const pts of[sup,gnd])for(const pt of pts||[])for(const el of pt.btw){const inf=ELI[el];if(!inf?.cond||seen.has(inf.comp))continue;
+  if(/self/.test(inf.cond)){seen.add(inf.comp);const k=CP[inf.comp].links.find(l=>l[2]==='k');if(k)ctl.push({t:'coil',comp:inf.comp,p:k[0],q:k[1]})}
+  else if(inf.k==='e'){seen.add(inf.comp);ctl.push({t:'mod',comp:inf.comp,cond:inf.cond,need:inf.need||[]})}}
+ return{id,sc,sim,hp,gp,sup,gnd,ctl}}
+function verdict(id,kind,pts){if(!pts)return null;let lastOk=-1;
+ for(let i=0;i<pts.length;i++){const r=TR[`${id}|${kind}|${pts[i].k}`];if(r==='ok')lastOk=i;
+  if(r==='bad'){if(i===0)return{i,els:[],first:true};if(lastOk===i-1)return{i,els:pts[i].btw};return{i,need:i-1}}}
+ return null}
+function ohmText(el,why){const inf=ELI[el];if(!inf)return'';const c=inf.comp&&CP[inf.comp];
+ switch(inf.t){
+ case'wire':{const w=WS[inf.w];return`${w.col} wire, ${endTxt(w.a)} to ${endTxt(w.b)}: under 1 Ω end to end. ${why==='gnd'?'':'To body ground: OL (open). A reading means the wire is shorted to ground.'}`}
+ case'fuse':case'fl':return`${inf.label}: under 1 Ω across it. OL means it is blown or cracked.`;
+ case'pin':return inf.n?`Connector ${compOf(inf.n)} pin ${pinOf(inf.n)}: unplug it, look for corrosion and pushed-back terminals. A matching male pin should drag when you slide it into the female terminal.`:`${inf.label}: unplug it and inspect the terminals.`;
+ case'relayc':return`${inf.label}: OL at rest${/!self/.test(inf.cond||'')?' (this one is normally closed: under 1 Ω at rest, OL when the coil has power)':''}; under 1 Ω with 12 V on the coil (use fused jumpers).`;
+ case'relayk':return`${inf.label}: a steady reading. OL means an open coil. Compare the value with the repair manual.`;
+ case'switch':return`${inf.label}: under 1 Ω when ${condTxt(inf.cond)}; OL otherwise.`;
+ case'diode':return`${inf.label}: diode range about 0.5 to 0.7 V forward, OL reversed. OL both ways = open; near 0 both ways = shorted.`;
+ case'ground':case'strap':return`${inf.label}: test this one with voltage drop (below); an ohmmeter cannot see a poor ground reliably.`;
+ default:return''}}
+function itemOhms(id){
+ if(/^w\d+$/.test(id)||id.startsWith('x:'))return[ohmText(id)];const c=CP[id];if(!c)return[];const out=[];const T=tagOf(c);
+ for(const l of c.links){const[p,q,k,cond]=l;
+  if(k==='L'){const m={lamp:'a low reading (usually well under 10 Ω cold). OL = blown filament.',lamp2:'a low reading (usually well under 10 Ω cold). OL = blown filament.',motor:'a low reading. OL = open winding or worn brushes. If it reads OK, feed it with fused jumpers to see it run.',horn:'a low reading. OL = open coil or burnt contacts.',coil:'compare with the repair manual (primary). OL = open winding.',inj:'compare with the repair manual. OL = open coil; all six should read about the same.',act:'compare with the repair manual. OL = open coil.',starter:'not useful with an ohmmeter: use the voltage tests.'}[c.kind];
+   if(m)out.push(`${T} pins ${p}–${q}: ${m}`)}
+  else if(k==='s')out.push(`${T} pins ${p}–${q}: under 1 Ω when ${condTxt(cond)}; OL otherwise.`);
+  else if(k==='k')out.push(`${T} coil pins ${p}–${q}: a steady reading. OL = open coil. Compare with the repair manual.`);
+  else if(k==='d')out.push(`${T} pins ${p}→${q}: diode range about 0.5 to 0.7 V this way, OL the other way.`);
+  else if(k==='c'&&['fuse','fl'].includes(c.kind))out.push(`${T}: under 1 Ω. OL = blown.`)}
+ if(['ecu','module','sensor','flasher','alt'].includes(c.kind))out.push(`${T}: no ohmmeter test for the module itself. Test its power, ground and input pins with a voltmeter (below).`);
+ return out}
+function stepHtml(id,kind,pt,i,dir){const key=`${id}|${kind}|${pt.k}`,r=TR[key];const lab=(kind==='sup'?'V':'G')+(i+1);
+ const now=U.live?(pt.node&&SIM.hot.has(pt.node)&&!SIM.gnd.has(pt.node)?'12 V':pt.node&&SIM.gnd.has(pt.node)?'0 V (ground)':'0 V (open)'):'';
+ const exp=kind==='sup'?'Battery voltage, within 0.5 V of the battery':'Under 0.2 V (the black lead stays on battery −)';
+ let s=pt.btw.length&&i?`<div class="btw">↓ through ${esc(pt.btw.map(e=>ELI[e].label).join('; '))}</div>`:'';
+ return s+`<div class="step ${kind==='gnd'?'gw':''} ${r==='ok'?'isok':r==='bad'?'isbad':''}"><span class="no">${lab}</span><div><b>${esc(pt.t)}</b>${pt.col?` ${swatch(pt.col)}<span class="sm">${esc(pt.col)}</span>`:''}</div>
+ <div class="ex">Expect: ${esc(exp)}.${now?` <span class="md">Model now: ${now}</span>`:''}</div>
+ <div class="rr"><button class="y" data-tr="${esc(key)}|ok" aria-pressed="${r==='ok'}">Reads right</button><button class="n" data-tr="${esc(key)}|bad" aria-pressed="${r==='bad'}">${kind==='sup'?'Low or 0 V':'Too high'}</button></div></div>`}
+function verdictHtml(id,kind,pts){const v=verdict(id,kind,pts);if(!v)return'';const lab=(kind==='sup'?'V':'G');
+ if(v.first)return`<div class="verdict">${kind==='sup'?'The battery itself reads low: charge and load-test the battery first.':'The battery − post reads wrong: check your meter lead and the battery terminal.'}</div>`;
+ if(v.need!==undefined)return`<div class="verdict">Point ${lab}${v.i+1} is bad. Now test ${lab}${v.need+1} to narrow it down.</div>`;
+ const ids=[...new Set(v.els.map(markId).filter(Boolean))];
+ return`<div class="verdict">The fault is between ${lab}${v.i} and ${lab}${v.i+1}, in: <b>${esc(v.els.map(e=>ELI[e].label).join('; '))}</b>.${ids.length?`<div class="acts"><button class="btn bad" data-tmark="${esc(ids.join(','))}">Mark ${ids.length>1?'these':'it'} faulty</button></div>`:''}</div>`}
+function testPanel(){
+ const id=testId();
+ if(!id||!(CP[id]||ELI[id]))return`<h3>Test steps</h3><p>Select a part, wire or connector pin, then open this tab. You can also press <b>Test steps</b> under a result in Diagnose.</p><p class="mut sm">You get a meter procedure for that item: where to put the probes, which wire colour to look for, what you should read, and what a wrong reading means.</p>`;
+ const P2=planFor(id),st=P2.sc.st;const name=itemName(id);
+ let s=`<h3>Test: ${esc(name)}</h3>`;
+ const same=Object.keys(S0).every(k=>S[k]===st[k]);
+ s+=`<h4>1. Set up</h4><p class="sm">Switches: <b>${esc(stTxt(st))}</b>.${same?'':` <button class="lnk" data-tapply="${esc(JSON.stringify(st))}">Set the Live switches to these</button>`}</p>
+ <ul class="sm"><li>Battery charged: 12.4 V or more with everything off.</li><li>Digital multimeter. Back-probe connectors from the wire side with a fine pin; do not push probes into the terminal face.</li><li>Do the voltage tests with the circuit switched on, so current flows. A wire can show 12 V with no load and still be bad.</li></ul>`;
+ if(!P2.sc.found)s+=`<div class="warn">No switch position in the model powers this item, so the steps use the current switches.</div>`;
+ const lab=(k,i)=>(k==='sup'?'V':'G')+(i+1);
+ if(P2.sup){s+=`<h4>2. Voltage walk, supply side</h4><p class="sm">Black lead on battery − (or a clean ground). Start at the part and work back towards the battery, or the other way. The fault is between the last good point and the first bad one.</p>`;
+  s+=P2.sup.map((pt,i)=>stepHtml(id,'sup',pt,i)).join('')+verdictHtml(id,'sup',P2.sup)}
+ if(P2.gnd){s+=`<h4>${P2.sup?3:2}. Voltage walk, ground side</h4><p class="sm">Black lead on battery −, red lead on each point, with the circuit on. Each reading should be almost 0 V. A ground that reads more than about 0.2 V while the part runs has a bad connection between that point and the battery.</p>`;
+  s+=P2.gnd.map((pt,i)=>stepHtml(id,'gnd',pt,i)).join('')+verdictHtml(id,'gnd',P2.gnd)}
+ if(!P2.sup&&!P2.gnd)s+=`<div class="warn">This item has no 12 V or ground path in that switch position, so there is no voltage walk. Use the resistance tests.</div>`;
+ /* voltage drop */
+ const drops=[];
+ if(P2.hp)drops.push(`<li><b>Whole supply side:</b> red lead on battery +, black lead on ${esc(physOf(P2.hp)?.t||endTxt(P2.hp))}, circuit on: under 0.5 V.</li>`);
+ if(P2.gp)drops.push(`<li><b>Whole ground side:</b> red lead on ${esc(physOf(P2.gp)?.t||endTxt(P2.gp))}, black lead on battery −, circuit on: under 0.2 V.</li>`);
+ const seenD=new Set();
+ for(const pts of[P2.sup,P2.gnd])for(const pt of pts||[])for(const el of pt.btw){const inf=ELI[el];if(!inf||seenD.has(el)||DROP[inf.t]===undefined)continue;seenD.add(el);
+  drops.push(`<li>Across ${esc(inf.label)}: under ${DROP[inf.t]} V.</li>`)}
+ s+=`<h4>Voltage drop tests</h4><p class="sm">Meter on DC volts, one lead each side of the item, circuit on and working (or trying to). The meter reads the voltage lost in that item. Good connections lose almost nothing.</p><ul class="sm">${drops.join('')}</ul>`;
+ /* control */
+ if(P2.ctl.length){s+=`<h4>Control side</h4><ul class="sm">`+P2.ctl.map(c=>{const C=CP[c.comp],T=tagOf(C);
+  if(c.t==='coil')return`<li><b>${esc(T)} coil (pins ${esc(c.p)} and ${esc(c.q)}):</b> with the circuit switched on, one coil pin should have 12 V and the other should be grounded (under 0.2 V). You should feel or hear a click. Pull the relay and test the coil resistance: OL = open coil.</li>`;
+  const ins=[];for(const a of parseCond(c.cond))for(const t of a)if(!t.neg&&(t.k==='hot'||t.k==='gnd'))ins.push(`${endTxt(t.v)} should be ${t.k==='hot'?'at 12 V':'grounded'}`);
+  return`<li><b>${esc(T)}</b> switches this circuit. Check its power and ground pins first${c.need.length?` (pin ${esc(c.need.join(', '))})`:''}${ins.length?`, then its inputs: ${esc(ins.join('; '))}`:''}. It works when ${esc(condTxt(c.cond))}.</li>`}).join('')+`</ul>`}
+ /* resistance */
+ const oh=[...itemOhms(id)];const seenO=new Set();
+ for(const pts of[P2.sup,P2.gnd])for(const pt of pts||[])for(const el of pt.btw){if(seenO.has(el)||el===id)continue;seenO.add(el);const t=ohmText(el,pts===P2.gnd?'gnd':'sup');if(t)oh.push(t)}
+ s+=`<h4>Resistance tests (power off)</h4><p class="sm">Key OFF and the battery − cable off, or the part unplugged. Measure across the item only: a meter that reads through other parts gives false numbers. Zero the meter by touching the leads together first.</p><ul class="sm">${oh.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
+ s+=`<div class="acts"><button class="btn" id="t-copy">Copy test plan</button><button class="btn" id="t-clear">Clear my readings</button></div>
+ <p class="mut sm">Pass and fail values here are general workshop guide values, not Toyota figures. Where the factory repair manual gives a value, use it. On the map, blue V points are the supply walk and grey G points are the ground walk.</p>`;
+ return s}
+let PLAN=null;
+function testBadges(){const id=testId();if(!id||!(CP[id]||ELI[id]))return'';const P2=planFor(id);const pg=P();let o='';
+ const pos=pt=>{if(!pt.n)return null;if(pt.x){for(const e of pg.edges)for(const m of e.marks)if(m.n===pt.n)return[m.x,m.y-14];return null}
+  const c=compOf(pt.n),nd=pg.nodes[c];if(!nd)return null;const pp=nd.ports?.[pinOf(pt.n)];if(pp)return[pp[0]+(pp[2]==='S'?0:0),pp[1]+(pp[2]==='N'?-12:pp[2]==='S'?12:0)];const b=nd.box;return[b[0]+b[2]/2,b[1]+b[3]+12]};
+ for(const[k,pts]of[['sup',P2.sup],['gnd',P2.gnd]])(pts||[]).forEach((pt,i)=>{const p=pos(pt);if(!p)return;o+=`<g class="pb ${k==='gnd'?'gw':''}"><circle cx="${p[0]}" cy="${p[1]}" r="10"/><text x="${p[0]}" y="${p[1]}">${k==='sup'?'V':'G'}${i+1}</text></g>`});
+ return o}
+function planText(){const id=testId();if(!id)return'';const P2=planFor(id);const L=[`FZJ80 test plan: ${itemName(id)}`,`Switches: ${stTxt(P2.sc.st)}`,''];
+ if(P2.sup){L.push('Supply side voltage walk (black lead on battery -, expect battery voltage within 0.5 V):');P2.sup.forEach((pt,i)=>{if(i&&pt.btw.length)L.push(`     through ${pt.btw.map(e=>ELI[e].label).join('; ')}`);L.push(`  V${i+1}  ${pt.t}${pt.col?'  ['+pt.col+']':''}   reading: ____`)});L.push('')}
+ if(P2.gnd){L.push('Ground side walk (black lead on battery -, expect under 0.2 V):');P2.gnd.forEach((pt,i)=>{if(i&&pt.btw.length)L.push(`     through ${pt.btw.map(e=>ELI[e].label).join('; ')}`);L.push(`  G${i+1}  ${pt.t}${pt.col?'  ['+pt.col+']':''}   reading: ____`)});L.push('')}
+ L.push('Resistance (power off):');for(const t of itemOhms(id))L.push('  - '+t);
+ L.push('','Guide values are general workshop values, not Toyota figures.');return L.join('\n')}
 
 /* ================= about ================= */
 function aboutPanel(){
@@ -712,7 +850,7 @@ function aboutPanel(){
 <p>Source: Toyota Land Cruiser Electrical Wiring Diagram supplement, August 1996, overall wiring diagram section. Part codes, connector codes, pin numbers, wire colours, fuses and ground points were transcribed from it. Each item shows its sheet and column. That book covers general-export markets, not the USA.</p>
 <p>The layout is generated by a graph layout program. It is not a copy of the Toyota drawings, and the notes are my own words. Use the factory manual for repairs.</p>
 <p class="sm mut">${nP} parts and connectors, ${WS.length} wires, ${Object.keys(INL).length} wire-to-wire connector pins. Built ${esc(DATA.built)}.</p>
-<h4>How to use it</h4><ul class="sm"><li>Pick a circuit in the list (☰ on a phone).</li><li>Tap a wire: the whole circuit lights up blue, on every page. The Details tab lists every part and pin on it.</li><li>Small boxes on wires such as <span class="chip">EA2·6</span> are connector pins between harnesses.</li><li>Dashed boxes ("to …") continue on another page; tap to go there.</li><li>Live tab: set the key and switches. Wires with 12 V glow orange; parts that work light up.</li><li>Mark a part faulty, pick the symptom in Diagnose, and get a ranked list of causes with a test for each.</li></ul>
+<h4>How to use it</h4><ul class="sm"><li>Pick a circuit in the list (☰ on a phone).</li><li>Tap a wire: the whole circuit lights up blue, on every page. The Details tab lists every part and pin on it.</li><li>Small boxes on wires such as <span class="chip">EA2·6</span> are connector pins between harnesses.</li><li>Dashed boxes ("to …") continue on another page; tap to go there.</li><li>Live tab: set the key and switches. Wires with 12 V glow orange; parts that work light up.</li><li>Mark a part faulty, pick the symptom in Diagnose, and get a ranked list of causes with a test for each.</li><li>Test tab: a meter procedure for the selected item. It gives a voltage walk from the battery to the part and from its ground back to the battery, numbered V and G on the map, then voltage-drop and resistance tests. Record each reading and it names the section where the fault is.</li></ul>
 <h4>Model assumptions</h4><ul class="sm"><li>Ignition switch contacts follow the usual Toyota table (IG1 and IG2 at ON and START, ST1 at START).</li><li>Modules (ECU, light retainer relay, door lock relay, rear wiper relay, igniter, flasher) are modelled by what they switch, not by their insides.</li><li>The battery negative cable and the engine-to-body strap are added; these sheets do not draw them.</li><li>The flasher blinks; the engine "running" switch assumes the engine can run and warns if it could not.</li><li>Sensor signals (knock, crank angle, air flow) are shown but not simulated.</li></ul>
 <h4>Points to check on your truck (${checks.length})</h4><p class="sm mut">The book is unclear or has a variant here.</p>${checks.map(c=>`<div class="chkf"><button class="lnk" data-sel="${esc(c.sel)}">${esc(c.t)}</button>: ${esc(c.x)}</div>`).join('')}
 <h4>Not included</h4><p class="sm">Instrument cluster detail, panel illumination, air conditioning, sub fuel tank, cruise control, ABS, radio, accessory socket, mirrors and seat heaters.</p>`}
@@ -722,10 +860,10 @@ function setSheet(m){sheet=m;aside.classList.toggle('min',m==='min');aside.class
 $('#grip').onclick=()=>setSheet(sheet==='min'?'':sheet===''?'max':'min');
 
 /* ================= boot ================= */
-let snapT;function snap(){if(!ready)return;clearTimeout(snapT);snapT=setTimeout(()=>{try{window.claude?.hot?.snapshot?.(()=>({S,U,marks,sel,tab,page,V,sheet}))}catch{}},150)}
+let snapT;function snap(){if(!ready)return;clearTimeout(snapT);snapT=setTimeout(()=>{try{window.claude?.hot?.snapshot?.(()=>({S,U,marks,sel,tab,page,V,sheet,TID,TR}))}catch{}},150)}
 setInterval(()=>{if(!U.live||document.hidden)return;if(!(S.turn!=='OFF'||S.hazard))return;phase=!phase;paint();if(tab==='live'){}},450);
 function start(d){d=d||{};
- if(d.S)S={...S0,...d.S};if(d.U)U={...U,...d.U};if(d.marks)marks=d.marks;if(d.sel!==undefined)sel=d.sel;if(d.tab)tab=d.tab;if(d.V)V=d.V;
+ if(d.S)S={...S0,...d.S};if(d.U)U={...U,...d.U};if(d.marks)marks=d.marks;if(d.sel!==undefined)sel=d.sel;if(d.tab)tab=d.tab;if(d.V)V=d.V;if(d.TR)TR=d.TR;if(d.TID)TID=d.TID;
  const h=location.hash.slice(1);page=PG[h]?h:PG[d.page]?d.page:'power';
  if(d.sheet!==undefined)setSheet(d.sheet);else if(innerWidth<=900)setSheet('min');
  navHtml();render();if(!V[page])fit();else applyV();panel();ready=true;snap()}

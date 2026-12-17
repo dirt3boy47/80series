@@ -92,6 +92,14 @@ const T = [
   await pg.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
   await pg.waitForTimeout(200);
   check('tap a wire selects its circuit', (await pg.$$('.w.sel')).length > 0 && (await pg.textContent('#pb')).includes('Everything on this circuit'));
+  await pg.evaluate(() => fz.goPage('efi'));
+  await pg.click('#tabs [data-t=live]');
+  await pg.fill('#q', 'fuel pump');
+  await pg.click('#qres button');
+  await pg.click('#pb [data-test]');
+  for (let i = 0; i < 3; i++) await (await pg.$$('.step:not(.gw) button.y'))[i].click();
+  await (await pg.$$('.step:not(.gw) button.n'))[3].click();
+  check('test tab: readings point to the open section', ((await pg.textContent('.verdict')) || '').includes('between V3 and V4') && (await pg.$$('.pb')).length > 5);
   let all = true;
   for (const p of ['power', 'start', 'charge', 'efi', 'ign', 'sensors', 'head', 'tail', 'stop', 'turn', 'horn', 'backup', 'wiper', 'pwin', 'lock']) {
     await pg.evaluate(id => fz.goPage(id), p);
