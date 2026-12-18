@@ -7,33 +7,18 @@
  *     top-down, orthogonal routing). Runs to parts on other pages
  *     become off-page stubs.
  *  3. Bake the data and the coordinates into one HTML file.
- * Usage: node tools/build.js
+ * Usage: node tools/build.js [vehicle folder]   (default src = FZJ80)
  */
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const ELK = require('elkjs');
-const N = require('../src/netlist.js');
-
+/* vehicle folder: src (FZJ80, default) or nx650 */
 const ROOT = path.join(__dirname, '..');
-const PAGES = [
-  { id: 'power', g: 0, t: 'Power supply and ignition switch' },
-  { id: 'start', g: 0, t: 'Starting' },
-  { id: 'charge', g: 0, t: 'Charging' },
-  { id: 'efi', g: 1, t: 'EFI power and fuel pump' },
-  { id: 'ign', g: 1, t: 'Ignition and injectors' },
-  { id: 'sensors', g: 1, t: 'Engine sensors and check engine' },
-  { id: 'head', g: 2, t: 'Headlights' },
-  { id: 'tail', g: 2, t: 'Tail, clearance and licence lights' },
-  { id: 'stop', g: 2, t: 'Stop lights' },
-  { id: 'turn', g: 2, t: 'Turn signals and hazard' },
-  { id: 'horn', g: 2, t: 'Horns' },
-  { id: 'backup', g: 2, t: 'Reversing lights' },
-  { id: 'wiper', g: 3, t: 'Wipers and washers' },
-  { id: 'pwin', g: 3, t: 'Power windows' },
-  { id: 'lock', g: 3, t: 'Door locks' },
-];
-const GROUPS = ['Power, starting and charging', 'Engine control and fuel', 'Exterior lights and horn', 'Body'];
+const VDIR = path.join(ROOT, process.argv[2] || 'src');
+const N = require(path.join(VDIR, 'netlist.js'));
+const CFG = require(path.join(VDIR, 'config.js'));
+const { PAGES, GROUPS } = CFG;
 
 const comps = N.comps;
 const wires = N.wires.map((w, i) => Object.assign({ i }, w));
@@ -96,7 +81,7 @@ for (const c of Object.values(comps)) {
   const bp = c.bondPin || (c.pins.E ? 'E' : c.pins.g ? 'g' : null);
   if (c.bond && bp) link(c.id + '.' + bp, '#' + c.bond);
 }
-link('#ENG', '#BODY');
+for (const [a, b] of CFG.straps) link(a, b);
 const dist = s => { const d = new Map([[s, 0]]), q = [s]; for (let h = 0; h < q.length; h++) for (const m of adj.get(q[h]) || []) if (!d.has(m)) { d.set(m, d.get(q[h]) + 1); q.push(m); } return d; };
 const dP = dist('BAT.P'), dN = dist('BAT.N');
 const score = n => (dP.get(n) ?? 99) - (dN.get(n) ?? 99);
@@ -157,7 +142,7 @@ function farDesc(n, viaRun) {
   const c = comps[compOf(n)];
   if (!['sp', 'jc'].includes(c.kind)) return { tag: tagOf(c), id: c.id };
   const seen = new Set([n]), q = [n], found = [];
-  for (let h = 0; h < q.length && found.length < 3; h++) {
+  for (let h = 0; h < q.length && found.length < (CFG.stubs === 'home' ? 999 : 3); h++) {
     for (const r of runs) {
       if (r.i === viaRun) continue;
       let m = null;
@@ -168,6 +153,7 @@ function farDesc(n, viaRun) {
       if (['sp', 'jc'].includes(k.kind)) q.push(m); else found.push(tagOf(k));
     }
   }
+  if (CFG.stubs === 'home') { const pri = t => { const k = Object.values(comps).find(x => tagOf(x) === t)?.kind; return k === 'fuse' || k === 'gnd' || k === 'bat' ? 0 : 1; }; found.sort((x, y) => pri(x) - pri(y)); }
   return { tag: found.length ? found.slice(0, 2).join(', ') + (found.length > 2 ? '…' : '') : 'splice', id: c.id };
 }
 
@@ -209,7 +195,11 @@ async function layoutPage(P) {
     if (!(ia && ib)) {
       /* one end only: keep it as an off-page stub only where it helps */
       const near = ia ? r.a : r.b, c = comps[compOf(near)];
-      const keep = !drawnFull.has(r.i) ? c.pg[0] === P.id : (c.kind === 'sp' || (DIST.has(c.kind) && c.pg[0] === P.id));
+      /* stubs: 'home' rule (NX650) keeps a splice's stubs on its home page only, and a part's
+         stub on every page it is drawn on when the run is not drawn whole anywhere */
+      const keep = CFG.stubs === 'home'
+        ? (['sp', 'jc'].includes(c.kind) ? c.pg[0] === P.id : !drawnFull.has(r.i) || (DIST.has(c.kind) && c.pg[0] === P.id))
+        : !drawnFull.has(r.i) ? c.pg[0] === P.id : (c.kind === 'sp' || (DIST.has(c.kind) && c.pg[0] === P.id));
       if (!keep) continue;
     }
     runsHere.push({ r, ia, ib });
@@ -323,9 +313,15 @@ async function layoutPage(P) {
     pages,
   };
   const tpl = fs.readFileSync(path.join(ROOT, 'src/app.html'), 'utf8');
+  const veh = fs.readFileSync(path.join(VDIR, 'veh.js'), 'utf8');
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
-  const html = tpl.replace('/*__DATA__*/null', json);
-  if (html === tpl) throw new Error('placeholder not found in src/app.html');
-  fs.writeFileSync(path.join(ROOT, 'index.html'), html);
-  console.log(`index.html ${(html.length / 1024).toFixed(0)} KB, data ${(json.length / 1024).toFixed(0)} KB`);
+  const H = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  let html = tpl;
+  for (const [k, v] of [['/*__DATA__*/null', json], ['/*__VEH__*/', veh.replace(/<\/script/gi, '<\\/script')], ['__TITLE__', H(CFG.title)], ['__DESC__', H(CFG.desc)], ['__H1__', H(CFG.h1)], ['__SUB__', H(CFG.sub)]]) {
+    if (!html.includes(k)) throw new Error('placeholder ' + k + ' not found in src/app.html');
+    html = html.split(k).join(v);
+  }
+  const out = path.join(VDIR === path.join(ROOT, 'src') ? ROOT : VDIR, 'index.html');
+  fs.writeFileSync(out, html);
+  console.log(`${path.relative(ROOT, out)} ${(html.length / 1024).toFixed(0)} KB, data ${(json.length / 1024).toFixed(0)} KB`);
 })().catch(e => { console.error(e); process.exit(1); });

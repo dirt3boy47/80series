@@ -41,9 +41,12 @@ colours against the factory manual before you probe, cut or splice.
 | File | What it is |
 |---|---|
 | `src/netlist.js` | The wiring data: parts, pins, internal contacts, wires |
-| `src/app.html` | The page template: map, live simulation, details, diagnosis |
+| `src/config.js` | Page list and header text for the FZJ80 build |
+| `src/veh.js` | FZJ80 settings for the page: switches, presets, examples, text |
+| `src/app.html` | The shared page template: map, live simulation, details, test, diagnosis |
 | `tools/build.js` | Lays out each page with elkjs and writes `index.html` |
 | `tools/test.js` | Headless checks of the simulation, the diagnosis and the UI |
+| `nx650/` | The same explorer for a 1988 Honda NX650 Dominator (see below) |
 
 ## Build and test
 
@@ -51,4 +54,32 @@ colours against the factory manual before you probe, cut or splice.
 npm install
 npm run build                 # writes index.html
 node tools/test.js            # needs Playwright with Chromium
+npm run build:nx650           # writes nx650/index.html
+node nx650/test.js
 ```
+
+## Honda NX650 Dominator (RD02), 1988, Australia
+
+`nx650/index.html` is the same explorer for a 1988 NX650 Dominator, Australian model
+(Honda type 7200, code U). It has 10 pages: power and fuses, starting (clutch, neutral
+and side stand logic), CDI ignition, charging, headlight, tail and meter lights, brake
+light, turn signals, horn, and meter indicators. Live controls: key, engine stop switch,
+starter button, clutch lever, gear (neutral or in gear), side stand, dimmer, turn
+signal, horn and brakes.
+
+Wire colours, switch tables, fuses and connectors were transcribed from the Honda
+wiring diagram 0030Z-MAN. Only the U (7200) parts are used; UK (6700) and other
+European (7100) parts are left out. The drawing has no pin numbers, so connector pins
+are numbered in the order the drawing lists the wires. `ref` is the zone of that
+drawing (row A to C, column 1 to 5). Items where the drawing is unclear carry a
+`check` note; the About tab lists them. The drawing is not in this repository.
+
+Charging is not simulated. Pass values in the Test tab are general workshop guide
+values, not Honda figures.
+
+| File | What it is |
+|---|---|
+| `nx650/netlist.js` | The wiring data |
+| `nx650/config.js` | Page list and header text |
+| `nx650/veh.js` | Switches, presets, examples and text for the page |
+| `nx650/test.js` | Headless checks |

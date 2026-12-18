@@ -1,10 +1,12 @@
 {
   "name": "fzj80-wiring",
   "private": true,
-  "description": "Interactive wiring diagram explorer, 1996 FZJ80 Land Cruiser (Australia, 1FZ-FE)",
+  "description": "Interactive wiring diagram explorers: 1996 FZJ80 Land Cruiser (Australia, 1FZ-FE) and 1988 Honda NX650 Dominator (Australia)",
   "scripts": {
     "build": "node tools/build.js",
-    "test": "node tools/test.js"
+    "test": "node tools/test.js",
+    "build:nx650": "node tools/build.js nx650",
+    "test:nx650": "node nx650/test.js"
   },
   "devDependencies": {
     "elkjs": "0.9.3"

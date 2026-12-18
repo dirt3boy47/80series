@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NX650 Dominator wiring explorer</title>
+<meta name="claude:search" content="Interactive wiring diagram for a 1988 Honda NX650 Dominator (RD02), Australian model (type 7200, U). Pan and zoom each circuit, tap a wire to trace it, set the key, kill switch, starter button, side stand, gear and lights to see live 12 V flow, mark parts faulty to get a ranked list of causes, and get meter test steps for voltage, voltage drop and resistance.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ecebe7,#0d1012);--paper:light-dark(#fbfbf9,#121619);--box:light-dark(#ffffff,#1a1f23);
+--ink:light-dark(#16181a,#e8ebee);--mut:light-dark(#5b6167,#9aa3ab);--line:light-dark(#d6d4ce,#283036);
+--panel:light-dark(#ffffff,#151a1d);--band:#17191b;--soft:light-dark(#f2f1ed,#1b2024);
+--acc:light-dark(#c8101c,#ff5058);--sel:light-dark(#0a5fd0,#5aa2ff);--hot:light-dark(#ff6a00,#ff9d3c);
+--ok:light-dark(#0b7a5a,#3cc99b);--bad:light-dark(#cf1f17,#ff5d52);--case:light-dark(#2e3338,#a9b2ba);
+--bx:light-dark(#2b3035,#a3adb6);
+--t-load:light-dark(#fff6d8,#2b2716);--t-sw:light-dark(#e8f0fb,#17222e);--t-fuse:light-dark(#fdeee2,#2c1f16);
+--t-mod:light-dark(#efe9fb,#221c2e);--t-sen:light-dark(#e6f4ec,#152519)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;
+ display:grid;grid-template:"top top top" auto "nav map side" minmax(0,1fr)/240px minmax(0,1fr) 390px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+header{grid-area:top;background:var(--band);color:#fff;display:flex;align-items:center;gap:12px;
+ padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));border-bottom:3px solid var(--acc)}
+header h1{font:700 26px/1.05 "Barlow Condensed",Barlow,sans-serif;margin:0;white-space:nowrap}
+header .sub{color:#b9c0c7;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#menu{display:none;background:none;border:1px solid #444b52;border-radius:8px;color:#fff;min-width:44px;min-height:40px;font-size:20px}
+.srch{margin-left:auto;position:relative;flex:0 1 320px}
+.srch input{width:100%;min-height:40px;border-radius:8px;border:1px solid #3b4248;background:#23272b;color:#fff;padding:0 12px;font-size:16px}
+.srch input::placeholder{color:#9aa3ab}
+#qres{position:absolute;right:0;top:46px;width:min(420px,92vw);max-height:60vh;overflow:auto;background:var(--panel);color:var(--ink);
+ border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0005;z-index:30;display:none}
+#qres.open{display:block}
+#qres button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 12px}
+#qres button:hover,#qres button:focus{background:var(--soft)}
+#qres small{color:var(--mut);display:block;font-size:13px}
+nav{grid-area:nav;background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:10px 0 20px}
+nav h2{font:600 13px/1.2 Barlow,sans-serif;color:var(--mut);margin:14px 16px 4px}
+nav button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:none;border:0;padding:8px 16px;min-height:40px;font-size:15px;border-left:3px solid transparent}
+nav button:hover{background:var(--soft)}
+nav button[aria-current=page]{border-left-color:var(--acc);background:var(--soft);font-weight:600}
+nav button .n{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+nav .n.bad{color:var(--bad);font-weight:700}
+#stage{grid-area:map;position:relative;overflow:hidden;background:var(--paper);touch-action:none}
+#map{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+#ptitle{position:absolute;left:14px;top:10px;pointer-events:none;max-width:70%}
+#ptitle b{display:block;font:700 30px/1.05 "Barlow Condensed",Barlow,sans-serif}
+#ptitle span{color:var(--mut);font-size:14px}
+#zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
+#zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:20px;box-shadow:0 2px 8px #0002}
+#toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--band);color:#fff;padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+aside{grid-area:side;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#grip{display:none}
+#tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
+#tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;min-height:46px;font-weight:600;font-size:15px;color:var(--mut)}
+#tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+#tabs .cnt{display:inline-block;min-width:20px;padding:0 5px;border-radius:10px;background:var(--bad);color:#fff;font-size:12px;margin-left:4px}
+#pb{overflow:auto;padding:14px 16px 40px;flex:1;min-height:0}
+#pb h3{font:700 22px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:4px 0 6px}
+#pb h4{font-size:14px;color:var(--mut);margin:18px 0 6px;font-weight:600}
+#pb p{margin:6px 0}
+.mut{color:var(--mut)}.sm{font-size:14px}
+.seg{margin:8px 0}
+.seg>label{display:block;font-size:13px;color:var(--mut);margin-bottom:3px}
+.seg div{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{flex:1 1 auto;border:0;background:transparent;padding:0 10px;min-height:40px;font-weight:600;font-size:14px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.tg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.tg button{border:1px solid var(--line);background:none;border-radius:20px;padding:0 13px;min-height:38px;font-weight:600;font-size:14px}
+.tg button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#111}
+.chk{display:flex;gap:8px;align-items:center;min-height:40px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--sel)}
+.runlist{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:2px 10px;font-size:13px;background:var(--soft);border:1px solid var(--line)}
+.pill.on{background:color-mix(in srgb,var(--hot) 25%,var(--panel));border-color:var(--hot)}
+.warn{border-left:4px solid var(--bad);background:color-mix(in srgb,var(--bad) 9%,var(--panel));padding:8px 10px;border-radius:6px;margin:8px 0;font-size:14px}
+.note{border-left:4px solid var(--sel);background:color-mix(in srgb,var(--sel) 8%,var(--panel));padding:8px 10px;border-radius:6px;margin:8px 0;font-size:14px}
+.chkf{border-left:4px solid #d79b00;background:color-mix(in srgb,#d79b00 12%,var(--panel));padding:8px 10px;border-radius:6px;margin:8px 0;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:13px}
+.lnk{background:none;border:0;color:var(--sel);padding:0;text-decoration:underline;text-underline-offset:2px;font-size:inherit;text-align:left}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 7px;margin:2px 4px 2px 0;font-size:13px;background:var(--soft)}
+button.chip{min-height:30px}
+.sw{display:inline-block;width:30px;height:12px;border-radius:3px;vertical-align:middle;border:1px solid var(--case);margin-right:6px}
+.live{font-size:12px;border-radius:4px;padding:0 5px;background:var(--soft);white-space:nowrap}
+.live.h{background:var(--hot);color:#111}.live.g{background:color-mix(in srgb,var(--sel) 20%,var(--panel))}.live.x{background:var(--bad);color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:0 14px;min-height:42px;font-weight:600;font-size:15px}
+.btn.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+select{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:0 8px;font-size:16px;max-width:100%}
+.mk{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;display:grid;gap:6px}
+.mk .h{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.mk.bad{border-left:5px solid var(--bad)}.mk.ok{border-left:5px solid var(--ok)}
+.cand{border-bottom:1px solid var(--line);padding:10px 0}
+.cand .h{display:flex;gap:10px;align-items:baseline}
+.cand .rk{flex:none;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.cand .bar{height:6px;background:var(--soft);border-radius:3px;margin:5px 0}
+.cand .bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.cand .t{font-size:14px;margin:4px 0}
+.step{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px}
+.step .no{grid-row:span 3;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--sel);color:#fff}
+.step.gw .no{background:var(--case);color:var(--panel)}
+.step .ex{font-size:14px}.step .md{font-size:13px;color:var(--mut)}
+.step .rr{display:flex;gap:6px;flex-wrap:wrap}
+.step .rr button{border:1px solid var(--line);background:none;border-radius:8px;min-height:36px;padding:0 10px;font-size:14px;font-weight:600}
+.step .rr button[aria-pressed=true].y{background:var(--ok);border-color:var(--ok);color:#fff}
+.step .rr button[aria-pressed=true].n{background:var(--bad);border-color:var(--bad);color:#fff}
+.step.isok{border-color:var(--ok)}.step.isbad{border-color:var(--bad)}
+.btw{font-size:13px;color:var(--mut);margin:-2px 0 0 40px}
+.verdict{border:2px solid var(--bad);border-radius:10px;padding:10px;margin:10px 0}
+.verdict.ok{border-color:var(--ok)}
+ol.sm,ul.sm{padding-left:20px}ol.sm li,ul.sm li{margin:4px 0}
+.pb circle{fill:var(--sel);stroke:var(--paper);stroke-width:2}.pb.gw circle{fill:var(--case)}
+.pb text{fill:#fff;font-size:10px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.pb.gw text{fill:var(--paper)}
+details{margin:8px 0}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+/* svg */
+svg text{font-family:Barlow,system-ui,sans-serif;fill:var(--ink)}
+.wc{fill:none;stroke:var(--case);stroke-width:4.4;stroke-linecap:round;stroke-linejoin:round}
+.wb{fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.ws{fill:none;stroke-width:1.3;stroke-dasharray:5 5}
+.wh{fill:none;stroke:transparent;stroke-width:16;cursor:pointer}
+.wl{font-size:8.5px;fill:var(--mut);paint-order:stroke;stroke:var(--paper);stroke-width:3px}
+.halo{fill:none;stroke:var(--hot);stroke-width:11;opacity:0;stroke-linecap:round;stroke-linejoin:round}
+.live .w.hot .halo{opacity:.32}
+.w.sel .wc{stroke:var(--sel);stroke-width:7}
+.w.near .wc{stroke:var(--sel);stroke-width:5.5}
+.w.bad .wc{stroke:var(--bad);stroke-width:7}
+.dim .w:not(.sel):not(.near):not(.bad){opacity:.22}
+.dim .c:not(.hl):not(.cur):not(.bad){opacity:.4}
+.c{cursor:pointer}
+.c .bxr{fill:var(--box);stroke:var(--bx);stroke-width:1.3}
+.c.k-load .bxr{fill:var(--t-load)}.c.k-sw .bxr{fill:var(--t-sw)}.c.k-fuse .bxr{fill:var(--t-fuse)}.c.k-mod .bxr{fill:var(--t-mod)}.c.k-sen .bxr{fill:var(--t-sen)}
+.c.k-stub .bxr{fill:none;stroke-dasharray:4 3}
+.c .tag{font-weight:700;font-size:12px}
+.c .nm{font-size:10.5px;fill:var(--mut)}
+.c .pn{font-size:9px;fill:var(--mut);font-variant-numeric:tabular-nums}
+.c .pd{fill:var(--box);stroke:var(--bx);stroke-width:1.2}
+.live .c.on .bxr{fill:color-mix(in srgb,var(--hot) 35%,var(--box));stroke:var(--hot);stroke-width:2.4}
+.c.hl .bxr{stroke:var(--sel);stroke-width:2.2}
+.c.cur .bxr{stroke:var(--sel);stroke-width:3.4}
+.c.bad .bxr{stroke:var(--bad);stroke-width:3.4}
+.c.ok .bxr{stroke:var(--ok);stroke-width:3}
+.c .pd.hl{fill:var(--sel);stroke:var(--sel)}
+.sp{fill:var(--case)}
+.c.hl .sp,.c.cur .sp{fill:var(--sel)}
+.gs{fill:none;stroke:var(--bx);stroke-width:1.6}
+.c.bad .gs{stroke:var(--bad);stroke-width:2.6}.c.hl .gs,.c.cur .gs{stroke:var(--sel);stroke-width:2.4}
+.ip rect{fill:var(--box);stroke:var(--bx);stroke-width:1}
+.ip text{font-size:8.5px;font-weight:600}
+.ip{cursor:pointer}
+.ip.sel rect{stroke:var(--sel);stroke-width:2.4}
+.ip.bad rect{stroke:var(--bad);stroke-width:2.4;fill:color-mix(in srgb,var(--bad) 15%,var(--box))}
+.st rect{fill:var(--paper);stroke:var(--sel);stroke-dasharray:4 3;stroke-width:1.3}
+.st text{font-size:10px;fill:var(--sel);font-weight:600}
+.st{cursor:pointer}
+.bdg circle{fill:var(--acc);stroke:var(--paper);stroke-width:2}
+.bdg text{fill:#fff;font-size:12px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.lod0 .pn,.lod0 .wl,.lod0 .ip text,.lod0 .nm{display:none}
+.lod1 .wl{display:none}
+@media (max-width:1100px){body{grid-template-columns:200px minmax(0,1fr) 340px}}
+@media (max-width:900px){
+ body{grid-template:"top" auto "map" minmax(0,1fr)/minmax(0,1fr)}
+ #menu{display:block}
+ header .sub{display:none}
+ header h1{font-size:22px}
+ nav{position:fixed;z-index:40;left:0;top:0;bottom:0;width:min(300px,86vw);transform:translateX(-102%);transition:transform .2s;box-shadow:4px 0 20px #0004;padding-top:max(10px,env(safe-area-inset-top))}
+ nav.open{transform:none}
+ aside{position:fixed;z-index:20;left:0;right:0;bottom:0;height:var(--sh,46vh);border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -6px 24px #0003;transition:height .2s;padding-bottom:env(safe-area-inset-bottom)}
+ aside.min{height:calc(96px + env(safe-area-inset-bottom))}
+ aside.max{height:86vh}
+ #grip{display:block;width:100%;height:22px;border:0;background:none;position:relative;flex:none}
+ #grip::after{content:"";position:absolute;left:50%;top:8px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--line)}
+ #zoom{bottom:calc(var(--sh,46vh) + 12px)}
+ #ptitle b{font-size:24px}
+ .srch{flex:1 1 120px}
+ body.sh-min #zoom{bottom:calc(110px + env(safe-area-inset-bottom))}
+ body.sh-max #zoom{display:none}
+}
+@media (max-width:520px){.h1w{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <button id="menu" aria-label="Circuit pages">☰</button>
+ <h1>NX650<span class="h1w"> wiring</span></h1>
+ <span class="sub">1988 Dominator RD02 · Australia (U)</span>
+ <div class="srch"><input id="q" type="search" placeholder="Search part, connector or colour" aria-label="Search" autocomplete="off"><div id="qres" role="listbox"></div></div>
+</header>
+<nav id="nav" aria-label="Circuit pages"></nav>
+<main id="stage">
+ <svg id="map" aria-label="Wiring diagram"><g id="world"></g></svg>
+ <div id="ptitle"><b id="ptb"></b><span id="pts"></span></div>
+ <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit page">⤢</button></div>
+ <div id="toast"></div>
+</main>
+<aside id="side" class="">
+ <button id="grip" aria-label="Resize panel"></button>
+ <div id="tabs" role="tablist">
+  <button role="tab" data-t="live">Live</button><button role="tab" data-t="info">Details</button><button role="tab" data-t="test">Test</button><button role="tab" data-t="diag">Diagnose</button><button role="tab" data-t="about">About</button>
+ </div>
+ <div id="pb"></div>
+</aside>
+<script>/* Vehicle settings for the NX650 page. The build puts this file into the page
+ * before the shared engine script (src/app.html). */
+const VEH = (() => {
+  const running = s => s.run && s.key === 'ON' && s.kill === 'RUN';
+  return {
+    short: 'NX650',
+    maker: 'Honda',
+    unit: 'bike',
+    startPage: 'start',
+    inlEx: 'RH9P·3',
+    refTxt(r) { return r ? `Diagram zone ${r} (rows A to C top to bottom, columns 1 to 5 left to right)` : ''; },
+    /* Honda colour codes */
+    COL: { Bl: '#141414', Y: '#f3d313', Bu: '#1f5fd8', G: '#1d9a3a', R: '#e11d1d', W: '#f6f6f6', Br: '#7b4a1d', O: '#ff8a18', Lb: '#5ec9f2', Lg: '#93d36c', P: '#ff70b0', Gr: '#8d8d8d' },
+    CNAME: { Bl: 'black', Y: 'yellow', Bu: 'blue', G: 'green', R: 'red', W: 'white', Br: 'brown', O: 'orange', Lb: 'sky blue', Lg: 'light green', P: 'pink', Gr: 'grey' },
+    KCAT: {}, KNAME: { alt: 'alternator (ACG)', module: 'electronic unit' },
+    CONN: {
+      RH9P: '9-pin connector, right handlebar switch harness', LH9P: '9-pin connector, left handlebar switch harness', LH2P: '2-pin connector, left handlebar switch (turn signals)',
+      MT9P: '9-pin connector at the meter', FB6P: '6-pin connector at the fuse box', IG2P: '2-pin connector, ignition switch', RR2P: '2-pin connector, regulator/rectifier output',
+      ACG3P: '3-pin connector, alternator', PG2P: '2-pin connector, pulse generator', SS3P: '3-pin connector, side stand switch', RS2P: '2-pin connector, rear brake light switch',
+      TL3P: '3-pin connector, tail and stop light', PS2P: '2-pin connector, position lamp', BRB: 'single bullet, R/Bl wire to the fuse box', BNS: 'bullet at the neutral switch',
+      BBY: 'single bullet, Bl/Y wire to the tachometer', BFL: 'bullets, left front winker', BFR: 'bullets, right front winker', BRL: 'bullet, left rear winker', BRR: 'bullet, right rear winker',
+    },
+    straps: [['#ENG', '#FRAME', 'Engine to frame ground (engine mounts; model)']],
+    S0: { key: 'ON', kill: 'RUN', run: false, start: false, neutral: true, stand: false, clutch: false, dim: 'LO', turn: 'OFF', horn: false, fbrake: false, rbrake: false },
+    running,
+    term(t, x, s) {
+      switch (t.k) {
+        case 'flash': return x.phase && x.hot.has('WR.B') && x.gnd.has('WR.E');
+        case 'cdi': return x.gnd.has('CDI.GW') && (running(s) || x.hot.has('SM.M'));
+      }
+      return undefined;
+    },
+    termTxt(t) {
+      const v = t.v;
+      switch (t.k) {
+        case 'key': return 'key at ' + v.split(',').join(' or ');
+        case 'kill': return 'engine stop switch at ' + v;
+        case 'dim': return 'dimmer at ' + v.split(',').map(x => ({ LO: 'low', N: 'the middle (both)', HI: 'high' })[x] || x).join(' or ');
+        case 'turn': return 'turn signal ' + (v === 'L' ? 'left' : 'right');
+        case 'flash': return 'winker relay has power and ground (blinks)';
+        case 'cdi': return 'the CDI enable wire (G/W) is grounded and the engine turns (cranking or running)';
+      }
+      return ({ start: 'starter button pressed', clutch: 'clutch lever pulled in', neutral: 'gearbox in neutral', stand: 'side stand down', horn: 'horn button pressed', fbrake: 'front brake lever pulled', rbrake: 'rear brake pedal pressed', run: 'engine running' })[t.k];
+    },
+    engineStatus(sim, S) {
+      if (!running(S)) return null; const miss = [];
+      if (!sim.on.has('CDI')) miss.push('the CDI unit has no power or ground (check fuse 1, the ignition switch and the engine stop switch)');
+      else if (!sim.gnd.has('CDI.GW')) miss.push('the CDI is not enabled: the side stand is down with the bike in gear, so the G/W wire is not grounded');
+      if (!sim.on.has('IC')) miss.push('the ignition coil gets no current');
+      return miss;
+    },
+    onSet(k, v, S) {
+      if ((k === 'key' && v !== 'ON') || (k === 'kill' && v !== 'RUN')) S.run = false;
+      if (k === 'run' && v) { S.key = 'ON'; S.kill = 'RUN'; S.start = false; }
+    },
+    blinking: S => S.turn !== 'OFF',
+    CTL: [
+      { k: 'key', l: 'Ignition key', o: [['OFF', 'OFF'], ['ON', 'ON'], ['LOCK', 'LOCK']], pg: '*' },
+      { k: 'kill', l: 'Engine stop switch', o: [['OFF', 'OFF'], ['RUN', 'RUN']], pg: 'power start ign' },
+      { k: 'run', l: 'Engine', o: [[false, 'Stopped'], [true, 'Running']], pg: 'start ign charge meter' },
+      { k: 'neutral', l: 'Gearbox', o: [[true, 'Neutral'], [false, 'In gear']], pg: 'start ign meter' },
+      { k: 'stand', l: 'Side stand', o: [[false, 'Up'], [true, 'Down']], pg: 'start ign meter' },
+      { k: 'dim', l: 'Dimmer', o: [['LO', 'Low'], ['N', 'Middle'], ['HI', 'High']], pg: 'head' },
+      { k: 'turn', l: 'Turn signal', o: [['L', 'Left'], ['OFF', 'Off'], ['R', 'Right']], pg: 'turn' }],
+    TOG: [['start', 'Starter button', 'start ign head'], ['clutch', 'Clutch lever pulled', 'start ign'], ['horn', 'Horn button', 'horn'], ['fbrake', 'Front brake lever', 'stop'], ['rbrake', 'Rear brake pedal', 'stop']],
+    PRE: [{}, { start: true }, { start: true, neutral: false, clutch: true }, { run: true }, { run: true, neutral: false }, { dim: 'HI' }, { dim: 'N' }, { turn: 'L' }, { turn: 'R' }, { horn: true }, { fbrake: true }, { rbrake: true }, { stand: true }, { neutral: false, clutch: true }],
+    stLabels: { key: 'key', kill: 'engine stop switch', dim: 'dimmer', turn: 'turn signal' },
+    boolTxt: { neutral: ['in gear', 'neutral'], stand: ['side stand up', 'side stand down'], run: ['engine stopped', 'engine running'], start: ['starter released', 'starter button pressed'], clutch: ['clutch out', 'clutch lever pulled'], horn: ['', 'horn pressed'], fbrake: ['', 'front brake on'], rbrake: ['', 'rear brake on'] },
+    stLead: st => 'key ' + st.key,
+    examples: [
+      { k: 'start', l: 'Starter does not turn', marks: { SM: { st: 'bad', sym: 'dead' } } },
+      { k: 'spark', l: 'No spark', marks: { IC: { st: 'bad', sym: 'dead' } } },
+      { k: 'tail', l: 'Tail light and meter lights dead, horn works', marks: { TL: { st: 'bad', sym: 'dead' }, ML1: { st: 'bad', sym: 'dead' }, HN: { st: 'ok' } } },
+      { k: 'turnL', l: 'Left winkers dead, right work', marks: { FLW: { st: 'bad', sym: 'dead' }, RLW: { st: 'bad', sym: 'dead' }, FRW: { st: 'ok' } } }],
+    testText: {
+      'SMS:B-M': 'With the starter button pressed (neutral, or clutch in with the stand up): measure the battery cable terminal and the motor cable terminal of the relay. Both should read close to battery voltage. If the relay clicks and the motor side stays at 0 V, the relay contacts are worn. If it does not click, test the coil side (Y/R and G/R).',
+    },
+    about: `<p>Built for one bike: a 1988 Honda NX650 Dominator (RD02), Australian model. The Honda drawing calls it type 7200 (U); the U code is Australia. The drawing also shows the UK (6700) and other European (7100) versions; their parts are left out.</p>
+<p>Source: Honda wiring diagram 0030Z-MAN, from a copy supplied by the owner. Wire colours, switch tables, fuses and connectors were transcribed from it. Each item shows the zone of the drawing where you will find it. The drawing has no pin numbers, so connector pins are numbered here in the order the drawing lists the wires.</p>
+<p>The layout is generated by a graph layout program. It is not a copy of the Honda drawing, and the notes are my own words. Use the Honda service manual for repairs and specifications.</p>`,
+    assumptions: [
+      'Switch contacts follow the switch tables printed on the drawing (ignition, engine stop, starter, dimmer, winker, horn).',
+      'The side stand switch grounds G/W with the stand up and Y/Bl with the stand down. The drawing does not label the positions.',
+      'The CDI is modelled by what it does: with power, ground and its G/W enable wire grounded, it fires the coil while the engine turns. The pulse generator signal and the spark plug are not simulated.',
+      'Charging is not simulated. The alternator and regulator/rectifier are shown with their wires so you can trace and test them.',
+      'The winker relay blinks. The single turn indicator lamp lights through the winker bulbs on the other side, as on the real bike.',
+      'Where the drawing joins many green ground wires, this model uses a few splices; their real places in the harness are not shown.',
+      'The battery negative cable to the frame is drawn. The engine-to-frame ground through the mounts is added.'],
+    checksIntro: 'The drawing is unclear, or the part may differ on your bike.',
+    checksHead: 'Points to check on your bike',
+    notIncluded: 'Spark plug and high-tension lead, UK and European parts (light switch, passing switch, carburettor heater, 6700 fuse box), alternator and regulator internals, bulb part numbers.',
+  };
+})();
+</script>
+<script>const DATA={"built":"2026-12-18","groups":["Power, starting, ignition and charging","Lights and horn","Instruments"],"comps":{"BAT":{"id":"BAT","kind":"bat","name":"Battery 12 V 8 Ah","links":[],"pins":{"P":"+","N":"−"},"pg":["power","start","charge"],"ref":"A5","bond":"FRAME","bondPin":"N","loc":"under the seat","note":"The negative cable goes to a frame ground bolt; the drawing shows it."},"SMS":{"id":"SMS","kind":"relay","name":"Starter relay (start magnetic switch)","links":[["B","M","s","self"],["YR","GR","k"]],"pins":{"B":"battery cable","M":"motor cable","YR":"coil + (Y/R)","GR":"coil − (G/R)"},"pg":["start","power"],"ref":"A4","loc":"near the battery","note":"The main fuse sits in the same housing. The coil is grounded through the clutch switch and side stand switch, or through the diode and the neutral switch."},"MF":{"id":"MF","kind":"fuse","name":"Main fuse 20 A (in the starter relay)","links":[["B","R","c"],["B","RW","c"]],"pins":{"B":"battery side","R":"to R wire","RW":"to R/W wire"},"pg":["power","charge"],"ref":"A4","tag":"MAIN 20A","check":"The drawing shows the R and R/W wires both on the fused side, but it is small. On some Honda models the charge wire joins before the fuse. Check with a meter: with the main fuse out, the R/W wire should lose voltage if this model is right."},"IGN":{"id":"IGN","kind":"sw","name":"Ignition switch (combination switch)","links":[["BAT1","BAT2","s","key:ON"]],"pins":{"BAT1":"in (R)","BAT2":"out (R/Bl)"},"pg":["power"],"ref":"A3","tag":"IGN SW","note":"Positions ON, OFF and LOCK. Only ON connects BAT1 to BAT2."},"FB":{"id":"FB","kind":"bus","name":"Fuse box bus","links":[],"pins":{"IN":"IN"},"pg":["power"],"ref":"C3"},"F1":{"id":"F1","kind":"fuse","name":"Fuse 1, ignition and start, 10 A","links":[["1","2","c"]],"pins":{"1":"1","2":"2"},"pg":["power","ign"],"ref":"C3","tag":"FUSE 1 10A"},"F2":{"id":"F2","kind":"fuse","name":"Fuse 2, headlight and starter button, 10 A","links":[["1","2","c"]],"pins":{"1":"1","2":"2"},"pg":["power","head","start"],"ref":"C3","tag":"FUSE 2 10A","note":"The book label is \"H/LIGHT, PASSING\". On the U model this fuse feeds the starter button, which feeds the headlight when the button is released."},"F3":{"id":"F3","kind":"fuse","name":"Fuse 3, carburettor heater, 10 A","links":[["1","2","c"]],"pins":{"1":"1","2":"2"},"pg":["power"],"ref":"C3","tag":"FUSE 3 10A","check":"The carburettor heater is a UK (6700) part. On the U bike this fuse may be empty and the Br/Bl wire may end at an unused connector."},"F4":{"id":"F4","kind":"fuse","name":"Fuse 4, tail, stop, turn, meter, horn, 15 A","links":[["1","2","c"]],"pins":{"1":"1","2":"2"},"pg":["power"],"ref":"C3","tag":"FUSE 4 15A"},"X_CH":{"id":"X_CH","kind":"stub","name":"Carburettor heater lead (UK model only)","links":[],"pins":{"1":"1"},"pg":["power"],"ref":"A3","tag":"to carb heater"},"ACG":{"id":"ACG","kind":"alt","name":"Alternator (ACG), three-phase","links":[["Y1","Y2","sense"],["Y2","Y3","sense"]],"pins":{"Y1":"Y1","Y2":"Y2","Y3":"Y3"},"pg":["charge"],"ref":"C4","loc":"left engine cover","note":"Three yellow wires, one for each phase. It makes AC only while the engine runs."},"RR":{"id":"RR","kind":"module","name":"Regulator/rectifier","links":[["Y1","RW","sense"],["G","RW","sense"]],"pins":{"Y1":"Y1","Y2":"Y2","Y3":"Y3","RW":"+ out (R/W)","G":"ground"},"pg":["charge"],"ref":"A4","tag":"REG/RECT","note":"Turns the alternator AC into DC and limits the voltage. Charging is not simulated in this model."},"SKS":{"id":"SKS","kind":"sw","name":"Right handlebar switch: engine stop and starter","links":[["BAT3","IG","s","kill:RUN"],["BAT4","ST","s","start"],["BAT4","HL","s","!start"]],"pins":{"BAT3":"kill in (Bl/R)","IG":"kill out (Bl/W)","BAT4":"start in (W/G)","ST":"start out (Y/R)","HL":"headlight out (Bu/W)"},"pg":["start","ign","head"],"ref":"A2","tag":"R/H SW","note":"The U type (7200) box. Engine stop switch: RUN joins BAT3 and IG. Starter button: released joins BAT4 to HL (headlight on); pressed joins BAT4 to ST and the headlight goes off while you crank."},"FSS":{"id":"FSS","kind":"sw","name":"Front brake light switch","links":[["Bl","GY","s","fbrake"]],"pins":{"Bl":"in","GY":"out (G/Y)"},"pg":["stop"],"ref":"A2","tag":"FR STOP SW"},"SM":{"id":"SM","kind":"starter","name":"Starter motor","links":[["M","E","L"]],"pins":{"M":"cable","E":"case"},"pg":["start"],"ref":"A4","bond":"ENG"},"CS":{"id":"CS","kind":"sw","name":"Clutch switch","links":[["GR","GW","s","clutch"]],"pins":{"GR":"G/R","GW":"G/W"},"pg":["start"],"ref":"C2","tag":"CLUTCH SW","note":"Closed with the clutch lever pulled in. It is in the left handlebar switch harness."},"DIO":{"id":"DIO","kind":"diode","name":"Diode unit (start and side stand logic)","links":[["GR","K","d"],["GW","K","d"]],"pins":{"GR":"anode (G/R)","GW":"anode (G/W)","K":"cathode (Lg/R)"},"pg":["start","ign"],"ref":"B3","tag":"DIODE","note":"Two diodes with a common cathode on the Lg/R wire. In neutral they ground the starter relay coil and the CDI enable wire, so the bike starts and runs with the side stand down. They also stop the neutral lamp lighting through those wires."},"NS":{"id":"NS","kind":"sw","name":"Neutral switch","links":[["LgR","E","s","neutral"]],"pins":{"LgR":"Lg/R","E":"case"},"pg":["start","meter"],"ref":"C4","tag":"NEUTRAL SW","bond":"ENG","note":"Grounds the Lg/R wire through the engine case when the gearbox is in neutral."},"SSS":{"id":"SSS","kind":"sw","name":"Side stand switch","links":[["GW","G","s","!stand"],["YBl","G","s","stand"]],"pins":{"G":"ground","GW":"G/W","YBl":"Y/Bl"},"pg":["start","ign","meter"],"ref":"B3","tag":"SIDE STAND SW","note":"Stand up: G/W is grounded (start and run allowed in gear). Stand down: Y/Bl is grounded (side stand lamp on).","check":"The drawing does not label which side stand position closes which contact. This model uses the usual Honda logic: stand up grounds G/W. Check with a meter."},"sp_yr":{"id":"sp_yr","kind":"sp","name":"Splice","links":[],"pg":["start","ign"],"ref":"B3","pins":{}},"sp_gr":{"id":"sp_gr","kind":"sp","name":"Splice","links":[],"pg":["start"],"ref":"B3","pins":{}},"sp_gw":{"id":"sp_gw","kind":"sp","name":"Splice","links":[],"pg":["start","ign"],"ref":"B3","pins":{}},"sp_lgr":{"id":"sp_lgr","kind":"sp","name":"Splice","links":[],"pg":["start","meter"],"ref":"B3","pins":{}},"CDI":{"id":"CDI","kind":"module","name":"CDI unit","links":[["BlW","G","L"],["BlW","BlY","e","cdi",["BlW","G"]],["GW","G","sense"],["BuY","G","sense"],["YR","G","sense"]],"pins":{"BlW":"power (Bl/W)","G":"ground","BlY":"coil out (Bl/Y)","GW":"enable (G/W)","BuY":"pulse in (Bu/Y)","YR":"starter in (Y/R)"},"pg":["ign"],"ref":"C3","note":"DC-powered CDI. In this model it fires the coil when it has power and ground, its G/W enable wire is grounded (side stand up, or neutral), and the engine turns. The pulse generator signal is shown but not simulated.","check":"The drawing labels the sixth CDI wire Y/R, the same colour as the starter button output. Its job is not shown; it is drawn here as a starter signal input."},"PG":{"id":"PG","kind":"sensor","name":"Pulse generator","links":[["BuY","G","sense"]],"pins":{"BuY":"Bu/Y","G":"G"},"pg":["ign"],"ref":"C4","tag":"PULSE GEN"},"IC":{"id":"IC","kind":"coil","name":"Ignition coil","links":[["BlY","G","L"]],"pins":{"BlY":"primary + (Bl/Y)","G":"primary − (G)"},"pg":["ign"],"ref":"C3","tag":"IGN COIL","note":"The spark plug lead is not shown in this model."},"sp_bly":{"id":"sp_bly","kind":"sp","name":"Splice","links":[],"pg":["ign"],"ref":"B3","pins":{}},"sp_g":{"id":"sp_g","kind":"sp","name":"Splice","links":[],"pg":["ign"],"ref":"B3","note":"The drawing shows all green ground wires joined. Where the joins are in the harness is not shown; this model uses one splice for the main harness.","pins":{}},"GF":{"id":"GF","kind":"gnd","name":"Frame ground (green ground wires)","links":[],"pins":{"g":"g"},"bond":"FRAME","pg":["ign"],"ref":"C3","tag":"FRAME GND","check":"The drawing shows the green wires ending at an eyelet by the ignition coil mount. Check where the ground eyelet bolts on your bike."},"LHS":{"id":"LHS","kind":"sw","name":"Left handlebar switch: dimmer, turn, horn","links":[["HL","LO","s","dim:LO,N"],["HL","HI","s","dim:N,HI"],["W","L","s","turn:L"],["W","R","s","turn:R"],["BAT4","HO","s","horn"],["BAT4","TL","c"]],"pins":{"HL":"dimmer in (Bu/W)","LO":"low (W)","HI":"high (Bu)","W":"turn in (Gr)","L":"left (O)","R":"right (Lb)","BAT4":"feed (Bl)","HO":"horn (Lg)","TL":"tail feed (Bl/R)"},"pg":["head","turn","horn","tail"],"ref":"C1","tag":"L/H SW","note":"The U type (7200) box. There is no light switch: the dimmer is fed from the starter button, and inside this switch harness a Bl/R jumper joins the Bl feed to the brown tail circuit, so the tail light is on whenever the key is ON.","check":"The drawing marks the dimmer feed pin \"BAT3\" with colour Bl/W, but the line goes to the Bu/W connector pin. This model follows the line (Bu/W)."},"HL":{"id":"HL","kind":"lamp2","name":"Headlight 60/55 W","links":[["W","G","L"],["Bu","G","L"]],"pins":{"W":"low (W)","Bu":"high (Bu)","G":"ground"},"pg":["head"],"ref":"B1","tag":"HEADLIGHT"},"sp_bu":{"id":"sp_bu","kind":"sp","name":"Splice","links":[],"pg":["head"],"ref":"B1","pins":{}},"sp_gh":{"id":"sp_gh","kind":"sp","name":"Splice","links":[],"pg":["head"],"ref":"B1","note":"Front green ground wires (headlight, front winkers, horn, winker relay, meter, position lamp) joined.","pins":{}},"TL":{"id":"TL","kind":"lamp2","name":"Tail and stop light 21/5 W","links":[["Br","G","L"],["GY","G","L"]],"pins":{"Br":"tail (Br)","GY":"stop (G/Y)","G":"ground"},"pg":["tail","stop"],"ref":"B5","tag":"TAIL/STOP"},"POS":{"id":"POS","kind":"lamp","name":"Position lamp 4 W","links":[["Br","G","L"]],"pins":{"Br":"Br","G":"G"},"pg":["tail"],"ref":"B1","tag":"POSITION","check":"The drawing does not mark this lamp as UK-only, but position lamps are often UK and Europe items. Your bike may not have one."},"sp_bl":{"id":"sp_bl","kind":"sp","name":"Splice","links":[],"pg":["power"],"ref":"B3","note":"Fuse 4 output. The drawing joins these black wires in the main harness.","pins":{}},"sp_br":{"id":"sp_br","kind":"sp","name":"Splice","links":[],"pg":["tail"],"ref":"B2","pins":{}},"sp_gr2":{"id":"sp_gr2","kind":"sp","name":"Splice","links":[],"pg":["tail"],"ref":"B5","note":"Rear green ground wires joined.","pins":{}},"sp_mbr":{"id":"sp_mbr","kind":"sp","name":"Splice","links":[],"pg":["tail"],"ref":"A1","note":"Inside the meter.","pins":{}},"sp_mg":{"id":"sp_mg","kind":"sp","name":"Splice","links":[],"pg":["meter"],"ref":"A1","note":"Inside the meter.","pins":{}},"sp_mbl":{"id":"sp_mbl","kind":"sp","name":"Splice","links":[],"pg":["meter"],"ref":"A1","note":"Inside the meter.","pins":{}},"ML1":{"id":"ML1","kind":"lamp","name":"Meter light 1","links":[["Br","G","L"]],"pins":{"Br":"Br","G":"G"},"pg":["tail","meter"],"ref":"A1","tag":"METER LT 1","note":"The book lists the meter lights as \"12 V 7 W x 4\". That is very high for a meter bulb; the print may have lost a digit. Check the bulb."},"ML2":{"id":"ML2","kind":"lamp","name":"Meter light 2","links":[["Br","G","L"]],"pins":{"Br":"Br","G":"G"},"pg":["tail","meter"],"ref":"A1","tag":"METER LT 2","note":"The book lists the meter lights as \"12 V 7 W x 4\". That is very high for a meter bulb; the print may have lost a digit. Check the bulb."},"ML3":{"id":"ML3","kind":"lamp","name":"Meter light 3","links":[["Br","G","L"]],"pins":{"Br":"Br","G":"G"},"pg":["tail","meter"],"ref":"A1","tag":"METER LT 3","note":"The book lists the meter lights as \"12 V 7 W x 4\". That is very high for a meter bulb; the print may have lost a digit. Check the bulb."},"ML4":{"id":"ML4","kind":"lamp","name":"Meter light 4","links":[["Br","G","L"]],"pins":{"Br":"Br","G":"G"},"pg":["tail","meter"],"ref":"A1","tag":"METER LT 4","note":"The book lists the meter lights as \"12 V 7 W x 4\". That is very high for a meter bulb; the print may have lost a digit. Check the bulb.","check":"The drawing shows this lamp between the brown feed and the black feed, which would never light. This model grounds it on the green wire like the other three. Check the meter wiring."},"RSS":{"id":"RSS","kind":"sw","name":"Rear brake light switch","links":[["Bl","GY","s","rbrake"]],"pins":{"Bl":"in","GY":"out (G/Y)"},"pg":["stop"],"ref":"C4","tag":"RR STOP SW"},"sp_gy":{"id":"sp_gy","kind":"sp","name":"Splice","links":[],"pg":["stop"],"ref":"B4","pins":{}},"WR":{"id":"WR","kind":"flasher","name":"Winker relay (flasher)","links":[["B","E","L"],["B","L","e","flash",["B","E"]]],"pins":{"B":"feed (Bl)","L":"out (Gr)","E":"ground (G)"},"pg":["turn"],"ref":"A3","tag":"WINKER RLY"},"FRW":{"id":"FRW","kind":"lamp","name":"Right front winker 21 W","links":[["Lb","G","L"]],"pins":{"Lb":"Lb","G":"G"},"pg":["turn"],"ref":"A1","tag":"R FR WINKER","check":"The drawing prints this lamp's wire as \"Bl\" at the lamp, but the bullet connector is Lb. This model uses Lb."},"FLW":{"id":"FLW","kind":"lamp","name":"Left front winker 21 W","links":[["O","G","L"]],"pins":{"O":"O","G":"G"},"pg":["turn"],"ref":"B1","tag":"L FR WINKER"},"RRW":{"id":"RRW","kind":"lamp","name":"Right rear winker 21 W","links":[["Lb","G","L"]],"pins":{"Lb":"Lb","G":"G"},"pg":["turn"],"ref":"A5","tag":"R RR WINKER"},"RLW":{"id":"RLW","kind":"lamp","name":"Left rear winker 21 W","links":[["O","G","L"]],"pins":{"O":"O","G":"G"},"pg":["turn"],"ref":"B5","tag":"L RR WINKER"},"TI":{"id":"TI","kind":"lamp","name":"Turn indicator lamp 3.4 W (meter)","links":[["O","Lb","L"]],"pins":{"Lb":"right (Lb)","O":"left (O)"},"pg":["turn"],"ref":"A1","tag":"TURN IND","weak":1,"note":"One lamp between the left and right circuits. It lights by finding ground through the winker bulbs on the other side, so a blown winker bulb on the other side makes it go out or flash oddly."},"JRG":{"id":"JRG","kind":"jc","name":"Rear winker ground bullet (one to two)","links":[],"pins":{"1":"1"},"pg":["turn"],"ref":"B5","tag":"G bullet"},"sp_o":{"id":"sp_o","kind":"sp","name":"Splice","links":[],"pg":["turn"],"ref":"B2","pins":{}},"sp_lb":{"id":"sp_lb","kind":"sp","name":"Splice","links":[],"pg":["turn"],"ref":"B2","pins":{}},"HN":{"id":"HN","kind":"horn","name":"Horn","links":[["Lg","G","L"]],"pins":{"Lg":"feed (Lg)","G":"ground"},"pg":["horn"],"ref":"C2","tag":"HORN"},"TACHO":{"id":"TACHO","kind":"module","name":"Tachometer","links":[["Bl","G","L"],["BlY","G","sense"]],"pins":{"Bl":"power","G":"ground","BlY":"signal (Bl/Y)"},"pg":["meter"],"ref":"A1","note":"Counts the ignition coil pulses on the Bl/Y wire."},"HBI":{"id":"HBI","kind":"lamp","name":"High beam indicator 1.7 W","links":[["Bu","G","L"]],"pins":{"Bu":"Bu","G":"G"},"pg":["head","meter"],"ref":"A1","tag":"HI BEAM IND"},"NI":{"id":"NI","kind":"lamp","name":"Neutral indicator 3.4 W","links":[["Bl","LgR","L"]],"pins":{"Bl":"Bl","LgR":"Lg/R"},"pg":["meter"],"ref":"A1","tag":"NEUTRAL IND"},"SSI":{"id":"SSI","kind":"lamp","name":"Side stand indicator 3.4 W","links":[["Bl","YBl","L"]],"pins":{"Bl":"Bl","YBl":"Y/Bl"},"pg":["meter"],"ref":"A1","tag":"SIDE STAND IND","check":"At the lamp the drawing prints this wire as \"Lb\", but it runs to the Y/B pin of the meter connector and to the Y/Bl side stand wire. This model uses Y/Bl."},"MD":{"id":"MD","kind":"diode","name":"Neutral lamp diode (meter harness)","links":[["A","K","d"]],"pins":{"A":"anode (lamp side)","K":"cathode (harness side)"},"pg":["meter"],"ref":"A2","tag":"N DIODE","note":"Lets the neutral switch ground the lamp, but stops current flowing back into the lamp circuit."}},"wires":[{"a":"BAT.P","b":"SMS.B","col":"CABLE","ref":"A5"},{"a":"SMS.B","b":"MF.B","col":"BUS","ref":"A4","note":"Inside the starter relay housing."},{"a":"MF.R","b":"IG2P.2","col":"R","ref":"A4"},{"a":"IG2P.2","b":"IGN.BAT1","col":"R","ref":"A3"},{"a":"IGN.BAT2","b":"IG2P.1","col":"R/Bl","ref":"A3"},{"a":"IG2P.1","b":"BRB.1","col":"R/Bl","ref":"B3"},{"a":"BRB.1","b":"FB.IN","col":"R/Bl","ref":"C3"},{"a":"FB.IN","b":"F1.1","col":"BUS","ref":"C3"},{"a":"FB.IN","b":"F2.1","col":"BUS","ref":"C3"},{"a":"FB.IN","b":"F3.1","col":"BUS","ref":"C3"},{"a":"FB.IN","b":"F4.1","col":"BUS","ref":"C3"},{"a":"F1.2","b":"FB6P.1","col":"Bl/R","ref":"C3"},{"a":"F2.2","b":"FB6P.2","col":"W/G","ref":"C3"},{"a":"F3.2","b":"FB6P.3","col":"Br/Bl","ref":"C3"},{"a":"F4.2","b":"FB6P.4","col":"Bl","ref":"C3"},{"a":"FB6P.3","b":"X_CH.1","col":"Br/Bl","ref":"A3"},{"a":"ACG.Y1","b":"ACG3P.1","col":"Y","ref":"C4"},{"a":"ACG3P.1","b":"RR.Y1","col":"Y","ref":"A4"},{"a":"ACG.Y2","b":"ACG3P.2","col":"Y","ref":"C4"},{"a":"ACG3P.2","b":"RR.Y2","col":"Y","ref":"A4"},{"a":"ACG.Y3","b":"ACG3P.3","col":"Y","ref":"C4"},{"a":"ACG3P.3","b":"RR.Y3","col":"Y","ref":"A4"},{"a":"MF.RW","b":"RR2P.1","col":"R/W","ref":"A4"},{"a":"RR2P.1","b":"RR.RW","col":"R/W","ref":"A4"},{"a":"RR.G","b":"RR2P.2","col":"G","ref":"A4"},{"a":"RR2P.2","b":"sp_g","col":"G","ref":"B4"},{"a":"SMS.M","b":"SM.M","col":"CABLE","ref":"A4"},{"a":"FB6P.2","b":"RH9P.2","col":"W/G","ref":"B3"},{"a":"RH9P.2","b":"SKS.BAT4","col":"W/G","ref":"A2"},{"a":"SKS.ST","b":"RH9P.4","col":"Y/R","ref":"A2"},{"a":"RH9P.4","b":"sp_yr","col":"Y/R","ref":"B2"},{"a":"sp_yr","b":"SMS.YR","col":"Y/R","ref":"A4"},{"a":"SMS.GR","b":"sp_gr","col":"G/R","ref":"A4"},{"a":"sp_gr","b":"DIO.GR","col":"G/R","ref":"B3"},{"a":"sp_gr","b":"LH9P.2","col":"G/R","ref":"B2"},{"a":"LH9P.2","b":"CS.GR","col":"G/R","ref":"C2"},{"a":"CS.GW","b":"LH9P.9","col":"G/W","ref":"C2"},{"a":"LH9P.9","b":"sp_gw","col":"G/W","ref":"B2"},{"a":"sp_gw","b":"DIO.GW","col":"G/W","ref":"B3"},{"a":"sp_gw","b":"SS3P.3","col":"G/W","ref":"B3"},{"a":"SS3P.3","b":"SSS.GW","col":"G/W","ref":"B3"},{"a":"sp_gw","b":"CDI.GW","col":"G/W","ref":"C3"},{"a":"SSS.G","b":"SS3P.2","col":"G","ref":"B3"},{"a":"SS3P.2","b":"sp_g","col":"G","ref":"B3"},{"a":"NS.LgR","b":"BNS.1","col":"Lg/R","ref":"C4"},{"a":"BNS.1","b":"sp_lgr","col":"Lg/R","ref":"B4"},{"a":"sp_lgr","b":"DIO.K","col":"Lg/R","ref":"B3"},{"a":"FB6P.1","b":"RH9P.6","col":"Bl/R","ref":"B3"},{"a":"RH9P.6","b":"SKS.BAT3","col":"Bl/R","ref":"A2"},{"a":"SKS.IG","b":"RH9P.3","col":"Bl/W","ref":"A2"},{"a":"RH9P.3","b":"CDI.BlW","col":"Bl/W","ref":"C3"},{"a":"sp_yr","b":"CDI.YR","col":"Y/R","ref":"C3"},{"a":"CDI.G","b":"sp_g","col":"G","ref":"C3"},{"a":"CDI.BlY","b":"sp_bly","col":"Bl/Y","ref":"C3"},{"a":"sp_bly","b":"IC.BlY","col":"Bl/Y","ref":"C3"},{"a":"IC.G","b":"sp_g","col":"G","ref":"C3"},{"a":"PG.BuY","b":"PG2P.1","col":"Bu/Y","ref":"C4"},{"a":"PG2P.1","b":"CDI.BuY","col":"Bu/Y","ref":"C3"},{"a":"PG.G","b":"PG2P.2","col":"G","ref":"C4"},{"a":"PG2P.2","b":"sp_g","col":"G","ref":"B4","check":"The drawing joins the pulse generator green wire to the main green ground wires. On some Honda CDIs it runs to its own CDI pin; check yours."},{"a":"sp_g","b":"GF.g","col":"G","ref":"C3"},{"a":"SKS.HL","b":"RH9P.1","col":"Bu/W","ref":"A2"},{"a":"RH9P.1","b":"LH9P.7","col":"Bu/W","ref":"B2"},{"a":"LH9P.7","b":"LHS.HL","col":"Bu/W","ref":"C1"},{"a":"LHS.LO","b":"LH9P.1","col":"W","ref":"C1"},{"a":"LH9P.1","b":"HL.W","col":"W","ref":"B1"},{"a":"LHS.HI","b":"LH9P.8","col":"Bu","ref":"C1"},{"a":"LH9P.8","b":"sp_bu","col":"Bu","ref":"B2"},{"a":"sp_bu","b":"HL.Bu","col":"Bu","ref":"B1"},{"a":"sp_bu","b":"MT9P.6","col":"Bu","ref":"A2"},{"a":"HL.G","b":"sp_gh","col":"G","ref":"B1"},{"a":"sp_gh","b":"sp_g","col":"G","ref":"B2"},{"a":"FB6P.4","b":"sp_bl","col":"Bl","ref":"B3"},{"a":"sp_bl","b":"LH9P.5","col":"Bl","ref":"B2"},{"a":"LH9P.5","b":"LHS.BAT4","col":"Bl","ref":"C1"},{"a":"LHS.TL","b":"LH9P.3","col":"Bl/R","ref":"C1","note":"Inside the switch harness this wire is Bl/R; the harness side of the same connector pin is brown."},{"a":"LH9P.3","b":"sp_br","col":"Br","ref":"B2"},{"a":"sp_br","b":"TL3P.2","col":"Br","ref":"B5"},{"a":"TL3P.2","b":"TL.Br","col":"Br","ref":"B5"},{"a":"sp_br","b":"PS2P.2","col":"Br","ref":"B1"},{"a":"PS2P.2","b":"POS.Br","col":"Br","ref":"B1"},{"a":"POS.G","b":"PS2P.1","col":"G","ref":"B1"},{"a":"PS2P.1","b":"sp_gh","col":"G","ref":"B1"},{"a":"sp_br","b":"MT9P.5","col":"Br","ref":"A2"},{"a":"TL.G","b":"TL3P.1","col":"G","ref":"B5"},{"a":"TL3P.1","b":"sp_gr2","col":"G","ref":"B5"},{"a":"sp_gr2","b":"sp_g","col":"G","ref":"B4"},{"a":"MT9P.5","b":"sp_mbr","col":"Br","ref":"A1"},{"a":"sp_mg","b":"MT9P.1","col":"G","ref":"A1"},{"a":"MT9P.1","b":"sp_gh","col":"G","ref":"A2"},{"a":"sp_bl","b":"MT9P.2","col":"Bl","ref":"A2"},{"a":"MT9P.2","b":"sp_mbl","col":"Bl","ref":"A1"},{"a":"sp_mbr","b":"ML1.Br","col":"Br","ref":"A1"},{"a":"ML1.G","b":"sp_mg","col":"G","ref":"A1"},{"a":"sp_mbr","b":"ML2.Br","col":"Br","ref":"A1"},{"a":"ML2.G","b":"sp_mg","col":"G","ref":"A1"},{"a":"sp_mbr","b":"ML3.Br","col":"Br","ref":"A1"},{"a":"ML3.G","b":"sp_mg","col":"G","ref":"A1"},{"a":"sp_mbr","b":"ML4.Br","col":"Br","ref":"A1"},{"a":"ML4.G","b":"sp_mg","col":"G","ref":"A1"},{"a":"sp_bl","b":"RH9P.5","col":"Bl","ref":"B3"},{"a":"RH9P.5","b":"FSS.Bl","col":"Bl","ref":"A2"},{"a":"FSS.GY","b":"RH9P.7","col":"G/Y","ref":"A2"},{"a":"RH9P.7","b":"sp_gy","col":"G/Y","ref":"B3"},{"a":"sp_bl","b":"RS2P.1","col":"Bl","ref":"B4"},{"a":"RS2P.1","b":"RSS.Bl","col":"Bl","ref":"C4"},{"a":"RSS.GY","b":"RS2P.2","col":"G/Y","ref":"C4"},{"a":"RS2P.2","b":"sp_gy","col":"G/Y","ref":"B4"},{"a":"sp_gy","b":"TL3P.3","col":"G/Y","ref":"B5"},{"a":"TL3P.3","b":"TL.GY","col":"G/Y","ref":"B5"},{"a":"sp_bl","b":"WR.B","col":"Bl","ref":"A3"},{"a":"WR.E","b":"sp_gh","col":"G","ref":"A3"},{"a":"WR.L","b":"LH9P.6","col":"Gr","ref":"B2"},{"a":"LH9P.6","b":"LHS.W","col":"Gr","ref":"C1"},{"a":"LHS.L","b":"LH2P.1","col":"O","ref":"C1"},{"a":"LH2P.1","b":"sp_o","col":"O","ref":"B2"},{"a":"LHS.R","b":"LH2P.2","col":"Lb","ref":"C1"},{"a":"LH2P.2","b":"sp_lb","col":"Lb","ref":"B2"},{"a":"sp_o","b":"BFL.1","col":"O","ref":"B1"},{"a":"BFL.1","b":"FLW.O","col":"O","ref":"B1"},{"a":"FLW.G","b":"BFL.2","col":"G","ref":"B1"},{"a":"BFL.2","b":"sp_gh","col":"G","ref":"B1"},{"a":"sp_lb","b":"BFR.1","col":"Lb","ref":"A1"},{"a":"BFR.1","b":"FRW.Lb","col":"Lb","ref":"A1"},{"a":"FRW.G","b":"BFR.2","col":"G","ref":"A1"},{"a":"BFR.2","b":"sp_gh","col":"G","ref":"A1"},{"a":"sp_o","b":"BRL.1","col":"O","ref":"B5"},{"a":"BRL.1","b":"RLW.O","col":"O","ref":"B5"},{"a":"sp_lb","b":"BRR.1","col":"Lb","ref":"B5"},{"a":"BRR.1","b":"RRW.Lb","col":"Lb","ref":"A5"},{"a":"sp_gr2","b":"JRG.1","col":"G","ref":"B5"},{"a":"JRG.1","b":"RLW.G","col":"G","ref":"B5"},{"a":"JRG.1","b":"RRW.G","col":"G","ref":"A5"},{"a":"sp_o","b":"MT9P.4","col":"O","ref":"A2"},{"a":"MT9P.4","b":"TI.O","col":"O","ref":"A1"},{"a":"sp_lb","b":"MT9P.3","col":"Lb","ref":"A2"},{"a":"MT9P.3","b":"TI.Lb","col":"Lb","ref":"A1"},{"a":"LHS.HO","b":"LH9P.4","col":"Lg","ref":"C1"},{"a":"LH9P.4","b":"HN.Lg","col":"Lg","ref":"C2"},{"a":"HN.G","b":"sp_gh","col":"G","ref":"C2"},{"a":"sp_mbl","b":"TACHO.Bl","col":"Bl","ref":"A1"},{"a":"TACHO.G","b":"sp_mg","col":"G","ref":"A1"},{"a":"sp_bly","b":"BBY.1","col":"Bl/Y","ref":"B2"},{"a":"BBY.1","b":"TACHO.BlY","col":"Bl/Y","ref":"A1"},{"a":"MT9P.6","b":"HBI.Bu","col":"Bu","ref":"A1"},{"a":"HBI.G","b":"sp_mg","col":"G","ref":"A1"},{"a":"sp_mbl","b":"NI.Bl","col":"Bl","ref":"A1"},{"a":"NI.LgR","b":"MD.A","col":"Lg/R","ref":"A1"},{"a":"MD.K","b":"MT9P.7","col":"Lg/R","ref":"A2"},{"a":"MT9P.7","b":"sp_lgr","col":"Lg/R","ref":"B2"},{"a":"sp_mbl","b":"SSI.Bl","col":"Bl","ref":"A1"},{"a":"SSI.YBl","b":"MT9P.8","col":"Y/Bl","ref":"A1"},{"a":"MT9P.8","b":"SS3P.1","col":"Y/Bl","ref":"B3"},{"a":"SS3P.1","b":"SSS.YBl","col":"Y/Bl","ref":"B3"}],"runs":[{"a":"BAT.P","b":"SMS.B","seq":[0],"via":[]},{"a":"SMS.B","b":"MF.B","seq":[1],"via":[]},{"a":"MF.R","b":"IGN.BAT1","seq":[2,3],"via":["IG2P.2"]},{"a":"IGN.BAT2","b":"FB.IN","seq":[4,5,6],"via":["IG2P.1","BRB.1"]},{"a":"FB.IN","b":"F1.1","seq":[7],"via":[]},{"a":"FB.IN","b":"F2.1","seq":[8],"via":[]},{"a":"FB.IN","b":"F3.1","seq":[9],"via":[]},{"a":"FB.IN","b":"F4.1","seq":[10],"via":[]},{"a":"F1.2","b":"SKS.BAT3","seq":[11,47,48],"via":["FB6P.1","RH9P.6"]},{"a":"F2.2","b":"SKS.BAT4","seq":[12,27,28],"via":["FB6P.2","RH9P.2"]},{"a":"F3.2","b":"X_CH.1","seq":[13,15],"via":["FB6P.3"]},{"a":"F4.2","b":"sp_bl","seq":[14,72],"via":["FB6P.4"]},{"a":"ACG.Y1","b":"RR.Y1","seq":[16,17],"via":["ACG3P.1"]},{"a":"ACG.Y2","b":"RR.Y2","seq":[18,19],"via":["ACG3P.2"]},{"a":"ACG.Y3","b":"RR.Y3","seq":[20,21],"via":["ACG3P.3"]},{"a":"MF.RW","b":"RR.RW","seq":[22,23],"via":["RR2P.1"]},{"a":"RR.G","b":"sp_g","seq":[24,25],"via":["RR2P.2"]},{"a":"SMS.M","b":"SM.M","seq":[26],"via":[]},{"a":"SKS.ST","b":"sp_yr","seq":[29,30],"via":["RH9P.4"]},{"a":"sp_yr","b":"SMS.YR","seq":[31],"via":[]},{"a":"SMS.GR","b":"sp_gr","seq":[32],"via":[]},{"a":"sp_gr","b":"DIO.GR","seq":[33],"via":[]},{"a":"sp_gr","b":"CS.GR","seq":[34,35],"via":["LH9P.2"]},{"a":"CS.GW","b":"sp_gw","seq":[36,37],"via":["LH9P.9"]},{"a":"sp_gw","b":"DIO.GW","seq":[38],"via":[]},{"a":"sp_gw","b":"SSS.GW","seq":[39,40],"via":["SS3P.3"]},{"a":"sp_gw","b":"CDI.GW","seq":[41],"via":[]},{"a":"SSS.G","b":"sp_g","seq":[42,43],"via":["SS3P.2"]},{"a":"NS.LgR","b":"sp_lgr","seq":[44,45],"via":["BNS.1"]},{"a":"sp_lgr","b":"DIO.K","seq":[46],"via":[]},{"a":"SKS.IG","b":"CDI.BlW","seq":[49,50],"via":["RH9P.3"]},{"a":"sp_yr","b":"CDI.YR","seq":[51],"via":[]},{"a":"CDI.G","b":"sp_g","seq":[52],"via":[]},{"a":"CDI.BlY","b":"sp_bly","seq":[53],"via":[]},{"a":"sp_bly","b":"IC.BlY","seq":[54],"via":[]},{"a":"IC.G","b":"sp_g","seq":[55],"via":[]},{"a":"PG.BuY","b":"CDI.BuY","seq":[56,57],"via":["PG2P.1"]},{"a":"PG.G","b":"sp_g","seq":[58,59],"via":["PG2P.2"]},{"a":"sp_g","b":"GF.g","seq":[60],"via":[]},{"a":"SKS.HL","b":"LHS.HL","seq":[61,62,63],"via":["RH9P.1","LH9P.7"]},{"a":"LHS.LO","b":"HL.W","seq":[64,65],"via":["LH9P.1"]},{"a":"LHS.HI","b":"sp_bu","seq":[66,67],"via":["LH9P.8"]},{"a":"sp_bu","b":"HL.Bu","seq":[68],"via":[]},{"a":"sp_bu","b":"HBI.Bu","seq":[69,144],"via":["MT9P.6"]},{"a":"HL.G","b":"sp_gh","seq":[70],"via":[]},{"a":"sp_gh","b":"sp_g","seq":[71],"via":[]},{"a":"sp_bl","b":"LHS.BAT4","seq":[73,74],"via":["LH9P.5"]},{"a":"LHS.TL","b":"sp_br","seq":[75,76],"via":["LH9P.3"]},{"a":"sp_br","b":"TL.Br","seq":[77,78],"via":["TL3P.2"]},{"a":"sp_br","b":"POS.Br","seq":[79,80],"via":["PS2P.2"]},{"a":"POS.G","b":"sp_gh","seq":[81,82],"via":["PS2P.1"]},{"a":"sp_br","b":"sp_mbr","seq":[83,87],"via":["MT9P.5"]},{"a":"TL.G","b":"sp_gr2","seq":[84,85],"via":["TL3P.1"]},{"a":"sp_gr2","b":"sp_g","seq":[86],"via":[]},{"a":"sp_mg","b":"sp_gh","seq":[88,89],"via":["MT9P.1"]},{"a":"sp_bl","b":"sp_mbl","seq":[90,91],"via":["MT9P.2"]},{"a":"sp_mbr","b":"ML1.Br","seq":[92],"via":[]},{"a":"ML1.G","b":"sp_mg","seq":[93],"via":[]},{"a":"sp_mbr","b":"ML2.Br","seq":[94],"via":[]},{"a":"ML2.G","b":"sp_mg","seq":[95],"via":[]},{"a":"sp_mbr","b":"ML3.Br","seq":[96],"via":[]},{"a":"ML3.G","b":"sp_mg","seq":[97],"via":[]},{"a":"sp_mbr","b":"ML4.Br","seq":[98],"via":[]},{"a":"ML4.G","b":"sp_mg","seq":[99],"via":[]},{"a":"sp_bl","b":"FSS.Bl","seq":[100,101],"via":["RH9P.5"]},{"a":"FSS.GY","b":"sp_gy","seq":[102,103],"via":["RH9P.7"]},{"a":"sp_bl","b":"RSS.Bl","seq":[104,105],"via":["RS2P.1"]},{"a":"RSS.GY","b":"sp_gy","seq":[106,107],"via":["RS2P.2"]},{"a":"sp_gy","b":"TL.GY","seq":[108,109],"via":["TL3P.3"]},{"a":"sp_bl","b":"WR.B","seq":[110],"via":[]},{"a":"WR.E","b":"sp_gh","seq":[111],"via":[]},{"a":"WR.L","b":"LHS.W","seq":[112,113],"via":["LH9P.6"]},{"a":"LHS.L","b":"sp_o","seq":[114,115],"via":["LH2P.1"]},{"a":"LHS.R","b":"sp_lb","seq":[116,117],"via":["LH2P.2"]},{"a":"sp_o","b":"FLW.O","seq":[118,119],"via":["BFL.1"]},{"a":"FLW.G","b":"sp_gh","seq":[120,121],"via":["BFL.2"]},{"a":"sp_lb","b":"FRW.Lb","seq":[122,123],"via":["BFR.1"]},{"a":"FRW.G","b":"sp_gh","seq":[124,125],"via":["BFR.2"]},{"a":"sp_o","b":"RLW.O","seq":[126,127],"via":["BRL.1"]},{"a":"sp_lb","b":"RRW.Lb","seq":[128,129],"via":["BRR.1"]},{"a":"sp_gr2","b":"JRG.1","seq":[130],"via":[]},{"a":"JRG.1","b":"RLW.G","seq":[131],"via":[]},{"a":"JRG.1","b":"RRW.G","seq":[132],"via":[]},{"a":"sp_o","b":"TI.O","seq":[133,134],"via":["MT9P.4"]},{"a":"sp_lb","b":"TI.Lb","seq":[135,136],"via":["MT9P.3"]},{"a":"LHS.HO","b":"HN.Lg","seq":[137,138],"via":["LH9P.4"]},{"a":"HN.G","b":"sp_gh","seq":[139],"via":[]},{"a":"sp_mbl","b":"TACHO.Bl","seq":[140],"via":[]},{"a":"TACHO.G","b":"sp_mg","seq":[141],"via":[]},{"a":"sp_bly","b":"TACHO.BlY","seq":[142,143],"via":["BBY.1"]},{"a":"HBI.G","b":"sp_mg","seq":[145],"via":[]},{"a":"sp_mbl","b":"NI.Bl","seq":[146],"via":[]},{"a":"NI.LgR","b":"MD.A","seq":[147],"via":[]},{"a":"MD.K","b":"sp_lgr","seq":[148,149],"via":["MT9P.7"]},{"a":"sp_mbl","b":"SSI.Bl","seq":[150],"via":[]},{"a":"SSI.YBl","b":"SSS.YBl","seq":[151,152,153],"via":["MT9P.8","SS3P.1"]}],"pages":[{"id":"power","w":999,"h":970,"nodes":{"BAT":{"box":[236,40,122,58],"ports":{"P":[297,101,"S"]}},"SMS":{"box":[248,166,98,58],"ports":{"B":[297,163,"N"]}},"MF":{"box":[314,286,104,58],"ports":{"B":[366,283,"N"],"R":[351,347,"S"],"RW":[381,347,"S"]}},"IGN":{"box":[296,412,110,58],"ports":{"BAT1":[351,409,"N"],"BAT2":[351,473,"S"]}},"FB":{"box":[235,532,96,58],"ports":{"IN":[283,593,"S"]}},"F1":{"box":[40,658,140,70],"ports":{"1":[110,655,"N"],"2":[110,731,"S"]}},"F2":{"box":[386,658,146,70],"ports":{"1":[459,655,"N"],"2":[459,731,"S"]}},"F3":{"box":[216,658,134,70],"ports":{"1":[283,655,"N"],"2":[283,731,"S"]}},"F4":{"box":[568,658,158,70],"ports":{"1":[647,655,"N"],"2":[647,731,"S"]}},"X_CH":{"box":[204,796,158,58],"ports":{"1":[283,793,"N"]}},"sp_bl":{"box":[643,837,8,8]}},"stubs":[{"id":"o0","r":8,"far":"SKS.BAT3","go":"start","label":"to R/H SW","tgt":"SKS","box":[74,796,72,20]},{"id":"o1","r":9,"far":"SKS.BAT4","go":"start","label":"to R/H SW","tgt":"SKS","box":[423,796,72,20]},{"id":"o2","r":15,"far":"RR.RW","go":"charge","label":"to REG/RECT","tgt":"RR","box":[442,412,84,20]},{"id":"o3","r":46,"far":"LHS.BAT4","go":"head","label":"to L/H SW","tgt":"LHS","box":[305,910,72,20]},{"id":"o4","r":55,"far":"sp_mbl","go":"meter","label":"to TACHO, NEUTRAL IND…","tgt":"sp_mbl","box":[413,910,150,20]},{"id":"o5","r":64,"far":"FSS.Bl","go":"stop","label":"to FR STOP SW","tgt":"FSS","box":[599,910,96,20]},{"id":"o6","r":66,"far":"RSS.Bl","go":"stop","label":"to RR STOP SW","tgt":"RSS","box":[731,910,96,20]},{"id":"o7","r":69,"far":"WR.B","go":"turn","label":"to WINKER RLY","tgt":"WR","box":[863,910,96,20]}],"edges":[{"r":0,"parts":[{"w":0,"pts":[[297,104],[297,160]]}],"marks":[]},{"r":1,"parts":[{"w":1,"pts":[[297,160],[297,126],[366,126],[366,192],[366,280]]}],"marks":[]},{"r":2,"parts":[{"w":2,"pts":[[351,350],[351,378]]},{"w":3,"pts":[[351,378],[351,406]]}],"marks":[{"n":"IG2P.2","x":351,"y":378}]},{"r":3,"parts":[{"w":4,"pts":[[351,476],[351,553.3]]},{"w":5,"pts":[[351,553.3],[351,564],[351,618],[338.3,618]]},{"w":6,"pts":[[338.3,618],[283,618],[283,596]]}],"marks":[{"n":"IG2P.1","x":351,"y":553},{"n":"BRB.1","x":338,"y":618}]},{"r":4,"parts":[{"w":7,"pts":[[283,596],[283,618],[110,618],[110,652]]}],"marks":[]},{"r":5,"parts":[{"w":8,"pts":[[283,596],[283,618],[459,618],[459,652]]}],"marks":[]},{"r":6,"parts":[{"w":9,"pts":[[283,596],[283,652]]}],"marks":[]},{"r":7,"parts":[{"w":10,"pts":[[283,596],[283,618],[647,618],[647,652]]}],"marks":[]},{"r":8,"parts":[{"w":11,"pts":[[110,734],[110,754.7]]},{"w":47,"pts":[[110,754.7],[110,775.3]]},{"w":48,"pts":[[110,775.3],[110,796]]}],"marks":[{"n":"FB6P.1","x":110,"y":755},{"n":"RH9P.6","x":110,"y":775}],"stub":"o0"},{"r":9,"parts":[{"w":12,"pts":[[459,734],[459,754.7]]},{"w":27,"pts":[[459,754.7],[459,775.3]]},{"w":28,"pts":[[459,775.3],[459,796]]}],"marks":[{"n":"FB6P.2","x":459,"y":755},{"n":"RH9P.2","x":459,"y":775}],"stub":"o1"},{"r":10,"parts":[{"w":13,"pts":[[283,734],[283,762]]},{"w":15,"pts":[[283,762],[283,790]]}],"marks":[{"n":"FB6P.3","x":283,"y":762}]},{"r":11,"parts":[{"w":14,"pts":[[647,734],[647,785.3]]},{"w":72,"pts":[[647,785.3],[647,836.7]]}],"marks":[{"n":"FB6P.4","x":647,"y":785}]},{"r":15,"parts":[{"w":22,"pts":[[381,350],[381,372],[441.5,372]]},{"w":23,"pts":[[441.5,372],[484,372],[484,412]]}],"marks":[{"n":"RR2P.1","x":442,"y":372}],"stub":"o2"},{"r":46,"parts":[{"w":73,"pts":[[644,844.7],[644,876],[491.2,876]]},{"w":74,"pts":[[491.2,876],[341,876],[341,910]]}],"marks":[{"n":"LH9P.5","x":491,"y":876}],"stub":"o3"},{"r":55,"parts":[{"w":90,"pts":[[646,844.7],[646,888],[577.7,888]]},{"w":91,"pts":[[577.7,888],[488,888],[488,910]]}],"marks":[{"n":"MT9P.2","x":578,"y":888}],"stub":"o4"},{"r":64,"parts":[{"w":100,"pts":[[647,844.7],[647,877.3]]},{"w":101,"pts":[[647,877.3],[647,910]]}],"marks":[{"n":"RH9P.5","x":647,"y":877}],"stub":"o5"},{"r":66,"parts":[{"w":104,"pts":[[648,844.7],[648,888],[702.8,888]]},{"w":105,"pts":[[702.8,888],[779,888],[779,910]]}],"marks":[{"n":"RS2P.1","x":703,"y":888}],"stub":"o6"},{"r":69,"parts":[{"w":110,"pts":[[650,844.7],[650,876],[911,876],[911,910]]}],"marks":[],"stub":"o7"}],"t":"Battery, main fuse, ignition switch and fuses","g":0},{"id":"start","w":776,"h":724,"nodes":{"BAT":{"box":[228,52,122,58],"ports":{"P":[289,113,"S"]}},"SMS":{"box":[240,380,98,58],"ports":{"B":[289,377,"N"],"M":[289,441,"S"],"YR":[259,377,"N"],"GR":[319,377,"N"]}},"F2":{"box":[46,40,146,70],"ports":{"2":[119,113,"S"]}},"SKS":{"box":[40,178,158,70],"ports":{"BAT4":[119,175,"N"],"ST":[119,251,"S"]}},"SM":{"box":[240,506,98,58],"ports":{"M":[289,503,"N"]}},"CS":{"box":[374,380,98,58],"ports":{"GR":[423,377,"N"],"GW":[423,441,"S"]}},"DIO":{"box":[508,380,96,58],"ports":{"GR":[541,377,"N"],"GW":[556,441,"S"],"K":[571,377,"N"]}},"NS":{"box":[518,190,104,58],"ports":{"LgR":[570,251,"S"]}},"SSS":{"box":[362,626,122,58],"ports":{"GW":[423,623,"N"]}},"sp_yr":{"box":[166,310,8,8]},"sp_gr":{"box":[419,310,8,8]},"sp_gw":{"box":[420,528,8,8]},"sp_lgr":{"box":[567,310,8,8]}},"stubs":[{"id":"o0","r":26,"far":"CDI.GW","go":"ign","label":"to CDI","tgt":"CDI","box":[520,626,70,20]},{"id":"o1","r":31,"far":"CDI.YR","go":"ign","label":"to CDI","tgt":"CDI","box":[134,380,70,20]},{"id":"o2","r":93,"far":"MD.K","go":"meter","label":"to N DIODE","tgt":"MD","box":[658,228,78,20]}],"edges":[{"r":0,"parts":[{"w":0,"pts":[[289,116],[289,213],[289,314],[289,374]]}],"marks":[]},{"r":9,"parts":[{"w":12,"pts":[[119,116],[119,134.7]]},{"w":27,"pts":[[119,134.7],[119,153.3]]},{"w":28,"pts":[[119,153.3],[119,172]]}],"marks":[{"n":"FB6P.2","x":119,"y":135},{"n":"RH9P.2","x":119,"y":153}]},{"r":17,"parts":[{"w":26,"pts":[[289,444],[289,500]]}],"marks":[]},{"r":18,"parts":[{"w":29,"pts":[[119,254],[119,276],[150.5,276]]},{"w":30,"pts":[[150.5,276],[170,276],[170,310]]}],"marks":[{"n":"RH9P.4","x":151,"y":276}]},{"r":19,"parts":[{"w":31,"pts":[[171,318],[171,340],[259,340],[259,374]]}],"marks":[]},{"r":20,"parts":[{"w":32,"pts":[[319,374],[319,340],[421,340],[421,318]]}],"marks":[]},{"r":21,"parts":[{"w":33,"pts":[[425,318],[425,340],[541,340],[541,374]]}],"marks":[]},{"r":22,"parts":[{"w":34,"pts":[[423,318],[423,346]]},{"w":35,"pts":[[423,346],[423,374]]}],"marks":[{"n":"LH9P.2","x":423,"y":346}]},{"r":23,"parts":[{"w":36,"pts":[[423,444],[423,486]]},{"w":37,"pts":[[423,486],[423,528]]}],"marks":[{"n":"LH9P.9","x":423,"y":486}]},{"r":24,"parts":[{"w":38,"pts":[[425,528],[425,466],[556,466],[556,444]]}],"marks":[]},{"r":25,"parts":[{"w":39,"pts":[[423,536],[423,578]]},{"w":40,"pts":[[423,578],[423,620]]}],"marks":[{"n":"SS3P.3","x":423,"y":578}]},{"r":26,"parts":[{"w":41,"pts":[[425,536],[425,586],[555,586],[555,626]]}],"marks":[],"stub":"o0"},{"r":28,"parts":[{"w":44,"pts":[[570,254],[570,282]]},{"w":45,"pts":[[570,282],[570,310]]}],"marks":[{"n":"BNS.1","x":570,"y":282}]},{"r":29,"parts":[{"w":46,"pts":[[571,318],[571,374]]}],"marks":[]},{"r":31,"parts":[{"w":51,"pts":[[169,318],[169,380]]}],"marks":[],"stub":"o1"},{"r":93,"parts":[{"w":148,"pts":[[697,248],[697,276],[631.5,276]]},{"w":149,"pts":[[631.5,276],[572,276],[572,310]]}],"marks":[{"n":"MT9P.7","x":632,"y":276}],"stub":"o2"}],"t":"Starting, clutch, neutral and side stand","g":0},{"id":"ign","w":953,"h":962,"nodes":{"F1":{"box":[49,40,140,70],"ports":{"2":[119,113,"S"]}},"SKS":{"box":[40,178,158,70],"ports":{"BAT3":[119,175,"N"],"IG":[134,251,"S"],"ST":[104,251,"S"]}},"DIO":{"box":[715,190,96,58],"ports":{"GW":[763,251,"S"]}},"SSS":{"box":[731,574,122,58],"ports":{"G":[792,635,"S"],"GW":[792,571,"N"]}},"sp_yr":{"box":[100,338,8,8]},"sp_gw":{"box":[759,345,8,8]},"CDI":{"box":[101,448,96,58],"ports":{"BlW":[134,445,"N"],"G":[134,509,"S"],"BlY":[164,509,"S"],"GW":[164,445,"N"],"BuY":[194,445,"N"],"YR":[104,445,"N"]}},"PG":{"box":[803,310,110,58],"ports":{"BuY":[843,371,"S"],"G":[873,371,"S"]}},"IC":{"box":[114,700,98,58],"ports":{"BlY":[163,697,"N"],"G":[163,761,"S"]}},"sp_bly":{"box":[160,607,8,8]},"sp_g":{"box":[638,832,8,8]},"GF":{"box":[627,896,30,26]}},"stubs":[{"id":"o0","r":16,"far":"RR.G","go":"charge","label":"to REG/RECT","tgt":"RR","box":[756,738,84,20]},{"id":"o1","r":45,"far":"sp_gh","go":"head","label":"to HEADLIGHT, POSITION…","tgt":"sp_gh","box":[564,738,156,20]},{"id":"o2","r":53,"far":"sp_gr2","go":"tail","label":"to TAIL/STOP, L RR WINKER…","tgt":"sp_gr2","box":[354,738,174,20]},{"id":"o3","r":89,"far":"TACHO.BlY","go":"meter","label":"to TACHO","tgt":"TACHO","box":[248,700,70,20]}],"edges":[{"r":8,"parts":[{"w":11,"pts":[[119,116],[119,134.7]]},{"w":47,"pts":[[119,134.7],[119,153.3]]},{"w":48,"pts":[[119,153.3],[119,172]]}],"marks":[{"n":"FB6P.1","x":119,"y":135},{"n":"RH9P.6","x":119,"y":153}]},{"r":16,"parts":[{"w":24,"pts":[[798,758],[798,786],[711.5,786]]},{"w":25,"pts":[[711.5,786],[643,786],[643,832]]}],"marks":[{"n":"RR2P.2","x":712,"y":786}],"stub":"o0"},{"r":18,"parts":[{"w":29,"pts":[[104,254],[104,296]]},{"w":30,"pts":[[104,296],[104,338]]}],"marks":[{"n":"RH9P.4","x":104,"y":296}]},{"r":24,"parts":[{"w":38,"pts":[[763,345.3],[763,254]]}],"marks":[]},{"r":25,"parts":[{"w":39,"pts":[[764,353.3],[764,420],[792,420],[792,446.7]]},{"w":40,"pts":[[792,446.7],[792,477],[792,568]]}],"marks":[{"n":"SS3P.3","x":792,"y":447}]},{"r":26,"parts":[{"w":41,"pts":[[762,353.3],[762,396],[164,396],[164,442]]}],"marks":[]},{"r":27,"parts":[{"w":42,"pts":[[792,638],[792,660],[860,660],[860,729],[860,798],[849,798]]},{"w":43,"pts":[[849,798],[644,798],[644,832]]}],"marks":[{"n":"SS3P.2","x":849,"y":798}]},{"r":30,"parts":[{"w":49,"pts":[[134,254],[134,342],[134,348]]},{"w":50,"pts":[[134,348],[134,442]]}],"marks":[{"n":"RH9P.3","x":134,"y":348}]},{"r":31,"parts":[{"w":51,"pts":[[104,346],[104,442]]}],"marks":[]},{"r":32,"parts":[{"w":52,"pts":[[134,512],[134,534],[93,534],[93,603],[93,729],[93,810],[639,810],[639,832]]}],"marks":[]},{"r":33,"parts":[{"w":53,"pts":[[164,512],[164,607.3]]}],"marks":[]},{"r":34,"parts":[{"w":54,"pts":[[163,615.3],[163,694]]}],"marks":[]},{"r":35,"parts":[{"w":55,"pts":[[163,764],[163,798],[640,798],[640,832]]}],"marks":[]},{"r":36,"parts":[{"w":56,"pts":[[843,374],[843,408],[518.5,408]]},{"w":57,"pts":[[518.5,408],[194,408],[194,442]]}],"marks":[{"n":"PG2P.1","x":519,"y":408}]},{"r":37,"parts":[{"w":58,"pts":[[873,374],[873,477],[873,603],[873,717]]},{"w":59,"pts":[[873,717],[873,729],[873,810],[645,810],[645,832]]}],"marks":[{"n":"PG2P.2","x":873,"y":717}]},{"r":38,"parts":[{"w":60,"pts":[[642,840],[642,896]]}],"marks":[]},{"r":45,"parts":[{"w":71,"pts":[[642,758],[642,832]]}],"marks":[],"stub":"o1"},{"r":53,"parts":[{"w":86,"pts":[[441,758],[441,786],[641,786],[641,832]]}],"marks":[],"stub":"o2"},{"r":89,"parts":[{"w":142,"pts":[[165,615.3],[165,660],[221.7,660]]},{"w":143,"pts":[[221.7,660],[283,660],[283,700]]}],"marks":[{"n":"BBY.1","x":222,"y":660}],"stub":"o3"}],"t":"Ignition (CDI)","g":0},{"id":"charge","w":541,"h":358,"nodes":{"BAT":{"box":[40,40,122,58]},"MF":{"box":[222,52,104,58],"ports":{"RW":[274,113,"S"]}},"ACG":{"box":[362,40,122,70],"ports":{"Y1":[393,113,"S"],"Y2":[423,113,"S"],"Y3":[453,113,"S"]}},"RR":{"box":[341,178,134,58],"ports":{"Y1":[393,175,"N"],"Y2":[423,175,"N"],"Y3":[453,175,"N"],"RW":[363,175,"N"],"G":[408,239,"S"]}}},"stubs":[{"id":"o0","r":16,"far":"sp_g","go":"ign","label":"to FRAME GND, SIDE STAND SW…","tgt":"sp_g","box":[315,298,186,20]}],"edges":[{"r":12,"parts":[{"w":16,"pts":[[393,116],[393,144]]},{"w":17,"pts":[[393,144],[393,172]]}],"marks":[{"n":"ACG3P.1","x":393,"y":144}]},{"r":13,"parts":[{"w":18,"pts":[[423,116],[423,144]]},{"w":19,"pts":[[423,144],[423,172]]}],"marks":[{"n":"ACG3P.2","x":423,"y":144}]},{"r":14,"parts":[{"w":20,"pts":[[453,116],[453,144]]},{"w":21,"pts":[[453,144],[453,172]]}],"marks":[{"n":"ACG3P.3","x":453,"y":144}]},{"r":15,"parts":[{"w":22,"pts":[[274,116],[274,138],[324.5,138]]},{"w":23,"pts":[[324.5,138],[363,138],[363,172]]}],"marks":[{"n":"RR2P.1","x":325,"y":138}]},{"r":16,"parts":[{"w":24,"pts":[[408,242],[408,270]]},{"w":25,"pts":[[408,270],[408,298]]}],"marks":[{"n":"RR2P.2","x":408,"y":270}],"stub":"o0"}],"t":"Charging","g":0},{"id":"head","w":1273,"h":780,"nodes":{"F2":{"box":[46,40,146,70],"ports":{"2":[119,113,"S"]}},"SKS":{"box":[40,178,158,70],"ports":{"BAT4":[119,175,"N"],"HL":[119,251,"S"]}},"LHS":{"box":[58,316,152,70],"ports":{"HL":[119,313,"N"],"LO":[119,389,"S"],"HI":[149,389,"S"],"BAT4":[149,313,"N"]}},"HL":{"box":[73,520,122,58],"ports":{"W":[119,517,"N"],"Bu":[149,517,"N"],"G":[134,581,"S"]}},"sp_bu":{"box":[146,448,8,8]},"sp_gh":{"box":[799,656,8,8]},"HBI":{"box":[231,518,158,70],"ports":{"Bu":[310,515,"N"]}}},"stubs":[{"id":"o0","r":45,"far":"sp_g","go":"ign","label":"to FRAME GND, REG/RECT…","tgt":"sp_g","box":[725,720,156,20]},{"id":"o1","r":46,"far":"sp_bl","go":"power","label":"to FUSE 4 15A, FR STOP SW…","tgt":"sp_bl","box":[234,228,174,20]},{"id":"o2","r":50,"far":"POS.G","go":"tail","label":"to POSITION","tgt":"POS","box":[425,562,84,20]},{"id":"o3","r":54,"far":"sp_mg","go":"meter","label":"to METER LT 1, METER LT 2…","tgt":"sp_mg","box":[545,562,174,20]},{"id":"o4","r":70,"far":"WR.E","go":"turn","label":"to WINKER RLY","tgt":"WR","box":[755,562,96,20]},{"id":"o5","r":75,"far":"FLW.G","go":"turn","label":"to L FR WINKER","tgt":"FLW","box":[887,562,102,20]},{"id":"o6","r":77,"far":"FRW.G","go":"turn","label":"to R FR WINKER","tgt":"FRW","box":[1025,562,102,20]},{"id":"o7","r":86,"far":"HN.G","go":"horn","label":"to HORN","tgt":"HN","box":[1163,562,70,20]}],"edges":[{"r":9,"parts":[{"w":12,"pts":[[119,116],[119,134.7]]},{"w":27,"pts":[[119,134.7],[119,153.3]]},{"w":28,"pts":[[119,153.3],[119,172]]}],"marks":[{"n":"FB6P.2","x":119,"y":135},{"n":"RH9P.2","x":119,"y":153}]},{"r":39,"parts":[{"w":61,"pts":[[119,254],[119,272.7]]},{"w":62,"pts":[[119,272.7],[119,291.3]]},{"w":63,"pts":[[119,291.3],[119,310]]}],"marks":[{"n":"RH9P.1","x":119,"y":273},{"n":"LH9P.7","x":119,"y":291}]},{"r":40,"parts":[{"w":64,"pts":[[119,392],[119,452],[119,453]]},{"w":65,"pts":[[119,453],[119,514]]}],"marks":[{"n":"LH9P.1","x":119,"y":453}]},{"r":41,"parts":[{"w":66,"pts":[[149,392],[149,414],[150,414],[150,419.5]]},{"w":67,"pts":[[150,419.5],[150,448]]}],"marks":[{"n":"LH9P.8","x":150,"y":420}]},{"r":42,"parts":[{"w":68,"pts":[[149,456],[149,514]]}],"marks":[]},{"r":43,"parts":[{"w":69,"pts":[[151,456],[151,478],[236.5,478]]},{"w":144,"pts":[[236.5,478],[310,478],[310,512]]}],"marks":[{"n":"MT9P.6","x":237,"y":478}]},{"r":44,"parts":[{"w":70,"pts":[[134,584],[134,634],[800,634],[800,656]]}],"marks":[]},{"r":45,"parts":[{"w":71,"pts":[[803,664],[803,720]]}],"marks":[],"stub":"o0"},{"r":46,"parts":[{"w":73,"pts":[[321,248],[321,276],[232,276]]},{"w":74,"pts":[[232,276],[149,276],[149,310]]}],"marks":[{"n":"LH9P.5","x":232,"y":276}],"stub":"o1"},{"r":50,"parts":[{"w":81,"pts":[[467,582],[467,622],[631,622]]},{"w":82,"pts":[[631,622],[801,622],[801,656]]}],"marks":[{"n":"PS2P.1","x":631,"y":622}],"stub":"o2"},{"r":54,"parts":[{"w":88,"pts":[[632,582],[632,610],[726,610]]},{"w":89,"pts":[[726,610],[802,610],[802,656]]}],"marks":[{"n":"MT9P.1","x":726,"y":610}],"stub":"o3"},{"r":70,"parts":[{"w":111,"pts":[[803,582],[803,656]]}],"marks":[],"stub":"o4"},{"r":75,"parts":[{"w":120,"pts":[[938,582],[938,610],[862,610]]},{"w":121,"pts":[[862,610],[804,610],[804,656]]}],"marks":[{"n":"BFL.2","x":862,"y":610}],"stub":"o5"},{"r":77,"parts":[{"w":124,"pts":[[1076,582],[1076,622],[943.5,622]]},{"w":125,"pts":[[943.5,622],[805,622],[805,656]]}],"marks":[{"n":"BFR.2","x":944,"y":622}],"stub":"o6"},{"r":86,"parts":[{"w":139,"pts":[[1198,582],[1198,634],[806,634],[806,656]]}],"marks":[],"stub":"o7"}],"t":"Headlight and high beam","g":1},{"id":"tail","w":900,"h":636,"nodes":{"LHS":{"box":[225,122,152,70],"ports":{"BAT4":[301,119,"N"],"TL":[301,195,"S"]}},"TL":{"box":[40,324,164,70],"ports":{"Br":[122,321,"N"],"G":[122,397,"S"]}},"POS":{"box":[240,330,122,58],"ports":{"Br":[301,327,"N"],"G":[301,391,"S"]}},"sp_br":{"box":[297,254,8,8]},"sp_gr2":{"box":[118,493,8,8]},"sp_mbr":{"box":[540,374,8,8]},"ML1":{"box":[360,462,98,58],"ports":{"Br":[409,459,"N"]}},"ML2":{"box":[494,462,98,58],"ports":{"Br":[543,459,"N"]}},"ML3":{"box":[628,462,98,58],"ports":{"Br":[677,459,"N"]}},"ML4":{"box":[762,462,98,58],"ports":{"Br":[811,459,"N"]}}},"stubs":[{"id":"o0","r":46,"far":"sp_bl","go":"power","label":"to FUSE 4 15A, FR STOP SW…","tgt":"sp_bl","box":[214,40,174,20]},{"id":"o1","r":50,"far":"sp_gh","go":"head","label":"to FRAME GND, HEADLIGHT…","tgt":"sp_gh","box":[162,462,162,20]},{"id":"o2","r":53,"far":"sp_g","go":"ign","label":"to FRAME GND, REG/RECT…","tgt":"sp_g","box":[43,576,156,20]},{"id":"o3","r":80,"far":"JRG.1","go":"turn","label":"to L RR WINKER, R RR WINKER","tgt":"JRG","box":[235,576,180,20]}],"edges":[{"r":46,"parts":[{"w":73,"pts":[[301,60],[301,88]]},{"w":74,"pts":[[301,88],[301,116]]}],"marks":[{"n":"LH9P.5","x":301,"y":88}],"stub":"o0"},{"r":47,"parts":[{"w":75,"pts":[[301,198],[301,226]]},{"w":76,"pts":[[301,226],[301,254]]}],"marks":[{"n":"LH9P.3","x":301,"y":226}]},{"r":48,"parts":[{"w":77,"pts":[[299,262],[299,284],[204.5,284]]},{"w":78,"pts":[[204.5,284],[122,284],[122,318]]}],"marks":[{"n":"TL3P.2","x":205,"y":284}]},{"r":49,"parts":[{"w":79,"pts":[[301,262],[301,293]]},{"w":80,"pts":[[301,293],[301,324]]}],"marks":[{"n":"PS2P.2","x":301,"y":293}]},{"r":50,"parts":[{"w":81,"pts":[[301,394],[301,422],[266,422]]},{"w":82,"pts":[[266,422],[243,422],[243,462]]}],"marks":[{"n":"PS2P.1","x":266,"y":422}],"stub":"o1"},{"r":51,"parts":[{"w":83,"pts":[[303,262],[303,284],[457.3,284]]},{"w":87,"pts":[[457.3,284],[544,284],[544,373.6]]}],"marks":[{"n":"MT9P.5","x":457,"y":284}]},{"r":52,"parts":[{"w":84,"pts":[[122,400],[122,446.7]]},{"w":85,"pts":[[122,446.7],[122,493.3]]}],"marks":[{"n":"TL3P.1","x":122,"y":447}]},{"r":53,"parts":[{"w":86,"pts":[[121,501.3],[121,576]]}],"marks":[],"stub":"o2"},{"r":56,"parts":[{"w":92,"pts":[[542,381.6],[542,422],[409,422],[409,456]]}],"marks":[]},{"r":58,"parts":[{"w":94,"pts":[[543,381.6],[543,456]]}],"marks":[]},{"r":60,"parts":[{"w":96,"pts":[[545,381.6],[545,434],[677,434],[677,456]]}],"marks":[]},{"r":62,"parts":[{"w":98,"pts":[[546,381.6],[546,422],[811,422],[811,456]]}],"marks":[]},{"r":80,"parts":[{"w":130,"pts":[[123,501.3],[123,542],[325,542],[325,576]]}],"marks":[],"stub":"o3"}],"t":"Tail, position and meter lights","g":1},{"id":"stop","w":438,"h":422,"nodes":{"FSS":{"box":[40,122,164,58],"ports":{"Bl":[122,119,"N"],"GY":[122,183,"S"]}},"TL":{"box":[41,312,164,70],"ports":{"GY":[123,309,"N"]}},"RSS":{"box":[240,122,158,58],"ports":{"Bl":[319,119,"N"],"GY":[319,183,"S"]}},"sp_gy":{"box":[119,242,8,8]}},"stubs":[{"id":"o0","r":64,"far":"sp_bl","go":"power","label":"to FUSE 4 15A, L/H SW…","tgt":"sp_bl","box":[47,40,150,20]},{"id":"o1","r":66,"far":"sp_bl","go":"power","label":"to FUSE 4 15A, L/H SW…","tgt":"sp_bl","box":[244,40,150,20]}],"edges":[{"r":64,"parts":[{"w":100,"pts":[[122,60],[122,88]]},{"w":101,"pts":[[122,88],[122,116]]}],"marks":[{"n":"RH9P.5","x":122,"y":88}],"stub":"o0"},{"r":65,"parts":[{"w":102,"pts":[[122,186],[122,214]]},{"w":103,"pts":[[122,214],[122,242]]}],"marks":[{"n":"RH9P.7","x":122,"y":214}]},{"r":66,"parts":[{"w":104,"pts":[[319,60],[319,88]]},{"w":105,"pts":[[319,88],[319,116]]}],"marks":[{"n":"RS2P.1","x":319,"y":88}],"stub":"o1"},{"r":67,"parts":[{"w":106,"pts":[[319,186],[319,208],[215.5,208]]},{"w":107,"pts":[[215.5,208],[124,208],[124,242]]}],"marks":[{"n":"RS2P.2","x":216,"y":208}]},{"r":68,"parts":[{"w":108,"pts":[[123,250],[123,278]]},{"w":109,"pts":[[123,278],[123,306]]}],"marks":[{"n":"TL3P.3","x":123,"y":278}]}],"t":"Brake light","g":1},{"id":"turn","w":995,"h":670,"nodes":{"LHS":{"box":[236,248,152,70],"ports":{"W":[327,245,"N"],"L":[297,321,"S"],"R":[327,321,"S"],"BAT4":[297,245,"N"]}},"WR":{"box":[420,122,96,58],"ports":{"B":[468,119,"N"],"L":[453,183,"S"],"E":[483,183,"S"]}},"FRW":{"box":[609,487,158,58],"ports":{"Lb":[688,484,"N"],"G":[688,548,"S"]}},"FLW":{"box":[45,487,152,58],"ports":{"O":[121,484,"N"],"G":[121,548,"S"]}},"RRW":{"box":[803,484,152,58],"ports":{"Lb":[864,481,"N"],"G":[894,481,"N"]}},"RLW":{"box":[427,484,146,58],"ports":{"O":[485,481,"N"],"G":[515,481,"N"]}},"TI":{"box":[233,484,158,70],"ports":{"Lb":[327,481,"N"],"O":[297,481,"N"]}},"JRG":{"box":[686,380,34,18]},"sp_o":{"box":[293,388,8,8]},"sp_lb":{"box":[337,388,8,8]}},"stubs":[{"id":"o0","r":46,"far":"sp_bl","go":"power","label":"to FUSE 4 15A, FR STOP SW…","tgt":"sp_bl","box":[210,160,174,20]},{"id":"o1","r":69,"far":"sp_bl","go":"power","label":"to FUSE 4 15A, L/H SW…","tgt":"sp_bl","box":[393,40,150,20]},{"id":"o2","r":70,"far":"sp_gh","go":"head","label":"to FRAME GND, HEADLIGHT…","tgt":"sp_gh","box":[424,248,162,20]},{"id":"o3","r":75,"far":"sp_gh","go":"head","label":"to FRAME GND, HEADLIGHT…","tgt":"sp_gh","box":[40,610,162,20]},{"id":"o4","r":77,"far":"sp_gh","go":"head","label":"to FRAME GND, HEADLIGHT…","tgt":"sp_gh","box":[607,610,162,20]},{"id":"o5","r":80,"far":"sp_gr2","go":"tail","label":"to FRAME GND, TAIL/STOP…","tgt":"sp_gr2","box":[622,298,162,20]}],"edges":[{"r":46,"parts":[{"w":73,"pts":[[297,180],[297,211]]},{"w":74,"pts":[[297,211],[297,242]]}],"marks":[{"n":"LH9P.5","x":297,"y":211}],"stub":"o0"},{"r":69,"parts":[{"w":110,"pts":[[468,60],[468,116]]}],"marks":[],"stub":"o1"},{"r":70,"parts":[{"w":111,"pts":[[483,186],[483,208],[505,208],[505,248]]}],"marks":[],"stub":"o2"},{"r":71,"parts":[{"w":112,"pts":[[453,186],[453,208],[384,208]]},{"w":113,"pts":[[384,208],[327,208],[327,242]]}],"marks":[{"n":"LH9P.6","x":384,"y":208}]},{"r":72,"parts":[{"w":114,"pts":[[297,324],[297,355.8]]},{"w":115,"pts":[[297,355.8],[297,387.5]]}],"marks":[{"n":"LH2P.1","x":297,"y":356}]},{"r":73,"parts":[{"w":116,"pts":[[327,324],[327,346],[341,346],[341,348.8]]},{"w":117,"pts":[[341,348.8],[341,387.5]]}],"marks":[{"n":"LH2P.2","x":341,"y":349}]},{"r":74,"parts":[{"w":118,"pts":[[295,395.5],[295,420],[189.8,420]]},{"w":119,"pts":[[189.8,420],[121,420],[121,481]]}],"marks":[{"n":"BFL.1","x":190,"y":420}]},{"r":75,"parts":[{"w":120,"pts":[[121,551],[121,580.5]]},{"w":121,"pts":[[121,580.5],[121,610]]}],"marks":[{"n":"BFL.2","x":121,"y":581}],"stub":"o3"},{"r":76,"parts":[{"w":122,"pts":[[341,395.5],[341,444],[508.8,444]]},{"w":123,"pts":[[508.8,444],[688,444],[688,481]]}],"marks":[{"n":"BFR.1","x":509,"y":444}]},{"r":77,"parts":[{"w":124,"pts":[[688,551],[688,580.5]]},{"w":125,"pts":[[688,580.5],[688,610]]}],"marks":[{"n":"BFR.2","x":688,"y":581}],"stub":"o4"},{"r":78,"parts":[{"w":126,"pts":[[299,395.5],[299,456],[372.8,456]]},{"w":127,"pts":[[372.8,456],[485,456],[485,478]]}],"marks":[{"n":"BRL.1","x":373,"y":456}]},{"r":79,"parts":[{"w":128,"pts":[[343,395.5],[343,432],[608.3,432]]},{"w":129,"pts":[[608.3,432],[864,432],[864,478]]}],"marks":[{"n":"BRR.1","x":608,"y":432}]},{"r":80,"parts":[{"w":130,"pts":[[703,318],[703,380]]}],"marks":[],"stub":"o5"},{"r":81,"parts":[{"w":131,"pts":[[697,398],[697,456],[515,456],[515,478]]}],"marks":[]},{"r":82,"parts":[{"w":132,"pts":[[709,398],[709,420],[894,420],[894,478]]}],"marks":[]},{"r":83,"parts":[{"w":133,"pts":[[297,395.5],[297,436.8]]},{"w":134,"pts":[[297,436.8],[297,478]]}],"marks":[{"n":"MT9P.4","x":297,"y":437}]},{"r":84,"parts":[{"w":135,"pts":[[339,395.5],[339,420],[327,420],[327,430.8]]},{"w":136,"pts":[[327,430.8],[327,478]]}],"marks":[{"n":"MT9P.3","x":327,"y":431}]}],"t":"Turn signals","g":1},{"id":"horn","w":254,"h":440,"nodes":{"LHS":{"box":[51,122,152,70],"ports":{"BAT4":[127,119,"N"],"HO":[127,195,"S"]}},"HN":{"box":[79,260,96,58],"ports":{"Lg":[127,257,"N"],"G":[127,321,"S"]}}},"stubs":[{"id":"o0","r":46,"far":"sp_bl","go":"power","label":"to FUSE 4 15A, FR STOP SW…","tgt":"sp_bl","box":[40,40,174,20]},{"id":"o1","r":86,"far":"sp_gh","go":"head","label":"to FRAME GND, HEADLIGHT…","tgt":"sp_gh","box":[46,380,162,20]}],"edges":[{"r":46,"parts":[{"w":73,"pts":[[127,60],[127,88]]},{"w":74,"pts":[[127,88],[127,116]]}],"marks":[{"n":"LH9P.5","x":127,"y":88}],"stub":"o0"},{"r":85,"parts":[{"w":137,"pts":[[127,198],[127,226]]},{"w":138,"pts":[[127,226],[127,254]]}],"marks":[{"n":"LH9P.4","x":127,"y":226}]},{"r":86,"parts":[{"w":139,"pts":[[127,324],[127,380]]}],"marks":[],"stub":"o1"}],"t":"Horn","g":1},{"id":"meter","w":1223,"h":616,"nodes":{"NS":{"box":[40,166,104,58],"ports":{"LgR":[92,227,"S"]}},"SSS":{"box":[154,442,122,58],"ports":{"YBl":[215,439,"N"]}},"sp_lgr":{"box":[89,292,8,8]},"sp_mg":{"box":[707,448,8,8]},"sp_mbl":{"box":[444,191,8,8]},"ML1":{"box":[333,304,98,58],"ports":{"G":[382,365,"S"]}},"ML2":{"box":[661,304,98,58],"ports":{"G":[710,365,"S"]}},"ML3":{"box":[795,304,98,58],"ports":{"G":[844,365,"S"]}},"ML4":{"box":[929,304,98,58],"ports":{"G":[978,365,"S"]}},"TACHO":{"box":[1063,296,96,58],"ports":{"Bl":[1096,293,"N"],"G":[1111,357,"S"],"BlY":[1126,293,"N"]}},"HBI":{"box":[467,292,158,70],"ports":{"G":[546,365,"S"]}},"NI":{"box":[180,40,158,58],"ports":{"Bl":[274,101,"S"],"LgR":[244,101,"S"]}},"SSI":{"box":[133,292,164,70],"ports":{"Bl":[215,289,"N"],"YBl":[215,365,"S"]}},"MD":{"box":[180,166,128,58],"ports":{"A":[244,163,"N"],"K":[244,227,"S"]}}},"stubs":[{"id":"o0","r":54,"far":"sp_gh","go":"head","label":"to FRAME GND, HEADLIGHT…","tgt":"sp_gh","box":[630,556,162,20]},{"id":"o1","r":55,"far":"sp_bl","go":"power","label":"to FUSE 4 15A, L/H SW…","tgt":"sp_bl","box":[374,78,150,20]},{"id":"o2","r":89,"far":"sp_bly","go":"ign","label":"to CDI, IGN COIL","tgt":"sp_bly","box":[1069,204,114,20]}],"edges":[{"r":28,"parts":[{"w":44,"pts":[[92,230],[92,261]]},{"w":45,"pts":[[92,261],[92,292]]}],"marks":[{"n":"BNS.1","x":92,"y":261}]},{"r":54,"parts":[{"w":88,"pts":[[711,456.3],[711,506.1]]},{"w":89,"pts":[[711,506.1],[711,556]]}],"marks":[{"n":"MT9P.1","x":711,"y":506}],"stub":"o0"},{"r":55,"parts":[{"w":90,"pts":[[449,98],[449,144.5]]},{"w":91,"pts":[[449,144.5],[449,191]]}],"marks":[{"n":"MT9P.2","x":449,"y":145}],"stub":"o1"},{"r":57,"parts":[{"w":93,"pts":[[382,368],[382,402],[708,402],[708,448.3]]}],"marks":[]},{"r":59,"parts":[{"w":95,"pts":[[710,368],[710,448.3]]}],"marks":[]},{"r":61,"parts":[{"w":97,"pts":[[844,368],[844,390],[712,390],[712,448.3]]}],"marks":[]},{"r":63,"parts":[{"w":99,"pts":[[978,368],[978,402],[713,402],[713,448.3]]}],"marks":[]},{"r":87,"parts":[{"w":140,"pts":[[449,199],[449,252],[1096,252],[1096,290]]}],"marks":[]},{"r":88,"parts":[{"w":141,"pts":[[1111,360],[1111,414],[714,414],[714,448.3]]}],"marks":[]},{"r":89,"parts":[{"w":142,"pts":[[1126,224],[1126,257]]},{"w":143,"pts":[[1126,257],[1126,290]]}],"marks":[{"n":"BBY.1","x":1126,"y":257}],"stub":"o2"},{"r":90,"parts":[{"w":145,"pts":[[546,368],[546,390],[709,390],[709,448.3]]}],"marks":[]},{"r":91,"parts":[{"w":146,"pts":[[447,191],[447,126],[274,126],[274,104]]}],"marks":[]},{"r":92,"parts":[{"w":147,"pts":[[244,104],[244,160]]}],"marks":[]},{"r":93,"parts":[{"w":148,"pts":[[244,230],[244,252],[160,252]]},{"w":149,"pts":[[160,252],[94,252],[94,292]]}],"marks":[{"n":"MT9P.7","x":160,"y":252}]},{"r":94,"parts":[{"w":150,"pts":[[447,199],[447,264],[215,264],[215,286]]}],"marks":[]},{"r":95,"parts":[{"w":151,"pts":[[215,368],[215,390.7]]},{"w":152,"pts":[[215,390.7],[215,413.3]]},{"w":153,"pts":[[215,413.3],[215,436]]}],"marks":[{"n":"MT9P.8","x":215,"y":391},{"n":"SS3P.1","x":215,"y":413}]}],"t":"Meter: indicators and tachometer","g":2}]};</script>
+<script>
+{
+/* ================= data ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CP=DATA.comps,WS=DATA.wires,RUNS=DATA.runs,PAGES=DATA.pages,PG={};PAGES.forEach(p=>PG[p.id]=p);
+const compOf=n=>n.split('.')[0],pinOf=n=>n.split('.').slice(1).join('.');
+const isInl=n=>!CP[compOf(n)];
+const tagOf=c=>c.tag||c.id;
+const INL={};WS.forEach((w,i)=>[w.a,w.b].forEach(n=>{if(isInl(n))(INL[n]=INL[n]||[]).push(i)}));
+const RUNOF={};RUNS.forEach((r,k)=>r.seq.forEach(w=>RUNOF[w]=k));
+const STAR=new Set(['sp','jc','bus']);
+const COL=VEH.COL,CNAME=VEH.CNAME;
+const colName=c=>c==='CABLE'?'battery cable':c==='BUS'?'bus bar inside the block':c.split(/[-\/]/).map((x,i)=>(CNAME[x]||x)+(i?' stripe':'')).join(' with ');
+const KCAT={lamp:'load',lamp2:'load',motor:'load',horn:'load',inj:'load',act:'load',coil:'load',starter:'load',sw:'sw',relay:'sw',fuse:'fuse',fl:'fuse',ecu:'mod',module:'mod',flasher:'mod',alt:'mod',sensor:'sen',diode:'mod',stub:'stub',...VEH.KCAT};
+const KNAME={bat:'battery',bus:'bus bar',fl:'fusible link',jbox:'junction box',fuse:'fuse',sp:'splice',sw:'switch',stub:'connection to a circuit not drawn here',starter:'starter motor',lamp:'lamp',lamp2:'lamp',alt:'alternator',ecu:'engine ECU',relay:'relay',gnd:'ground point',res:'resistor',motor:'motor',act:'actuator',inj:'injector',coil:'ignition coil',module:'electronic module',filter:'noise filter',jc:'junction connector',sensor:'sensor',diag:'check connector',diode:'diode',socket:'socket',flasher:'flasher',horn:'horn',...VEH.KNAME};
+
+/* ================= graph ================= */
+const E=[],ADJ=new Map(),ELI={};
+const addE=e=>{const i=E.push(e)-1;for(const n of[e.a,e.b]){let l=ADJ.get(n);if(!l)ADJ.set(n,l=[]);l.push(i)}return i};
+function endNode(i,n){if(isInl(n))return n+'#'+INL[n].indexOf(i);const c=CP[compOf(n)];if(STAR.has(c.kind))return n+'~'+i;return n}
+const KT={fuse:'fuse',fl:'fl',bus:'bus',jbox:'bus',sp:'splice',jc:'jc',res:'res',filter:'res'};
+WS.forEach((w,i)=>{addE({a:endNode(i,w.a),b:endNode(i,w.b),el:'w'+i,k:'w'});ELI['w'+i]={t:'wire',label:`${w.col==='CABLE'?'Battery cable':w.col==='BUS'?'Bus bar':w.col+' wire'}, ${endTxt(w.a)} to ${endTxt(w.b)}`,w:i}});
+for(const n in INL){addE({a:n+'#0',b:n+'#1',el:'x:'+n,k:'c'});ELI['x:'+n]={t:'pin',label:`Connector ${compOf(n)} pin ${pinOf(n)}`,n}}
+for(const c of Object.values(CP)){
+ if(STAR.has(c.kind)){const ctr=c.kind==='sp'?c.id:c.id+'.'+Object.keys(c.pins)[0];
+  WS.forEach((w,i)=>[w.a,w.b].forEach(n=>{if(n===ctr)addE({a:ctr+'~'+i,b:ctr,el:c.id,k:'c',comp:c.id})}));
+  ELI[c.id]={t:KT[c.kind],label:c.name+(c.kind==='sp'?' '+c.id.replace(/^sp_/,''):''),comp:c.id}}
+ for(const l of c.links){const[p,q,k,cond,need]=l;
+  let kk=k;if(k==='c2')kk='c';if(!['c','s','k','L','e','d'].includes(kk))continue;
+  const el=(k==='c'||k==='L')?c.id:`${c.id}:${p}-${q}`;
+  addE({a:c.id+'.'+p,b:c.id+'.'+q,el,k:kk,cond,need,comp:c.id});
+  if(ELI[el])continue;
+  let t;const P=x=>c.pins[x]&&c.pins[x]!==x?`${x} (${c.pins[x]})`:x;
+  if(k==='c')t=KT[c.kind]||'res';
+  else if(k==='c2')t=c.kind==='ecu'?'ecu':'module';
+  else if(k==='L')t=c.kind==='ecu'?'ecu':c.kind==='sensor'?'sensor':['module','flasher','alt'].includes(c.kind)?'module':'load';
+  else if(k==='s')t=['relay','starter'].includes(c.kind)?'relayc':'switch';
+  else if(k==='k')t='relayk';
+  else if(k==='d')t='diode';
+  else t=c.kind==='ecu'?'ecu':'module';
+  const T=tagOf(c);const label=k==='c'||k==='L'?c.name:k==='k'?`${T}: relay coil ${p}–${q}`:k==='s'?`${T}: contact ${P(p)} → ${P(q)}`:k==='d'?`${T}: diode ${P(p)} → ${P(q)}`:`${T}: output ${P(p)} → ${P(q)}`;
+  ELI[el]={t,label,comp:c.id,k:kk,cond,need,p,q,el}}
+ const bp=c.bondPin||(c.pins.E?'E':c.pins.g?'g':null);
+ if(c.bond&&bp){const el=c.kind==='gnd'?c.id:c.id+':case';addE({a:c.id+'.'+bp,b:'#'+c.bond,el,k:'c',comp:c.id,bond:1});
+  ELI[el]={t:c.kind==='gnd'?'ground':c.kind==='bat'?'strap':'ground',label:c.kind==='gnd'?c.name:c.kind==='bat'?'Battery negative cable (model)':`${c.name}: case ground`,comp:c.id}}
+ if(c.kind==='gnd'&&!ELI[c.id])ELI[c.id]={t:'ground',label:c.name,comp:c.id};
+}
+VEH.straps.forEach(([a,b,l],i)=>{const el=i?'BSTRAP'+i:'BSTRAP';addE({a,b,el,k:'c',comp:null,bond:1});ELI[el]={t:'strap',label:l}});
+ELI.BAT={t:'battery',label:'Battery',comp:'BAT'};
+for(const[k,v]of Object.entries(ELI))v.el=k;
+const nodeComp=n=>n.startsWith('#')?null:compOf(n.replace(/[~#].*$/,''));
+const elComp=el=>ELI[el]?.comp||(el.startsWith('conn:')?el.slice(5):null);
+
+/* ================= state ================= */
+const S0=VEH.S0;
+let TID=null,TR={};let S={...S0},U={live:true,fsim:true,thru:false},marks={},sel=null,tab='live',page=VEH.startPage,V={},sheet='',phase=true,ready=false;
+const running=VEH.running;
+
+/* ================= conditions ================= */
+const CC=new Map();
+function parseCond(c){let p=CC.get(c);if(p)return p;p=c.split('|').map(a=>a.split('&').map(t=>{const neg=t[0]==='!';if(neg)t=t.slice(1);const i=t.indexOf(':');return{neg,k:i<0?t:t.slice(0,i),v:i<0?null:t.slice(i+1)}}));CC.set(c,p);return p}
+function term(t,x){const s=x.st;const r=VEH.term(t,x,s);if(r!==undefined)return r;
+ switch(t.k){
+ case'hot':return x.hot.has(t.v);case'gnd':return x.gnd.has(t.v);
+ case'self':return x.coil.has(x.comp)}
+ if(typeof s[t.k]==='string')return t.v!=null&&t.v.split(',').includes(s[t.k]);
+ return !!s[t.k]}
+const evalCond=(c,x)=>parseCond(c).some(a=>a.every(t=>term(t,x)!==t.neg));
+
+/* ================= simulation ================= */
+function isOpen(e,faults){if(!faults)return false;if(marks[e.el]?.st==='bad')return true;return e.k!=='w'&&e.comp&&marks[e.comp]?.st==='bad'}
+function flood(src,act,dir){const v=new Set([].concat(src)),q=[...v];
+ for(let h=0;h<q.length;h++){const n=q[h];for(const i of ADJ.get(n)||[]){if(!act[i])continue;const e=E[i];
+  if(e.k==='d'&&(dir==='h'?e.a!==n:e.b!==n))continue;const m=e.a===n?e.b:e.a;if(!v.has(m)){v.add(m);q.push(m)}}}return v}
+function simulate(st,faults,ph){
+ let coil=new Set(),ecu=false,hot=new Set(),gnd=new Set(),act=[];
+ for(let it=0;it<14;it++){
+  const x={st,coil,ecu,hot,gnd,phase:ph,comp:null};
+  act=E.map(e=>{if(isOpen(e,faults))return false;if(e.k==='w'||e.k==='c'||e.k==='d')return true;if(e.k==='s'||e.k==='e'){x.comp=e.comp;return !e.cond||evalCond(e.cond,x)}return false});
+  const nh=flood('BAT.P',act,'h'),ng=flood('BAT.N',act,'g');
+  const nc=new Set();let ne=false;
+  for(const e of E){if(e.k!=='k'&&!(e.k==='L'&&e.comp==='ECU'))continue;if(isOpen(e,faults))continue;
+   if((nh.has(e.a)&&ng.has(e.b))||(nh.has(e.b)&&ng.has(e.a))){if(e.k==='k')nc.add(e.comp);else ne=true}}
+  const same=nh.size===hot.size&&ng.size===gnd.size&&nc.size===coil.size&&[...nc].every(c=>coil.has(c))&&ne===ecu;
+  hot=nh;gnd=ng;coil=nc;ecu=ne;if(same&&it)break}
+ const on=new Set(),ener=new Set(),short=new Set();
+ E.forEach((e,i)=>{if((e.k==='L'||e.k==='k')&&!isOpen(e,faults)&&((hot.has(e.a)&&gnd.has(e.b))||(hot.has(e.b)&&gnd.has(e.a)))){ener.add(i);if(e.k==='L')on.add(e.comp)}});
+ /* parts marked weak (an indicator lamp) also light when fed through another load in series */
+ const seeds=[];E.forEach(e=>{if(e.k!=='L'||isOpen(e,faults))return;for(const[a,b]of[[e.a,e.b],[e.b,e.a]])if(hot.has(a)&&!gnd.has(a)&&!hot.has(b)&&!gnd.has(b))seeds.push(b)});
+ const weak=seeds.length?flood(seeds,act,'h'):new Set();
+ /* ... or when they find ground through another load (a single turn indicator between left and right) */
+ const gseeds=[];E.forEach(e=>{if(e.k!=='L'||isOpen(e,faults)||CP[e.comp]?.weak)return;for(const[a,b]of[[e.a,e.b],[e.b,e.a]])if(gnd.has(a)&&!hot.has(a)&&!hot.has(b)&&!gnd.has(b))gseeds.push(b)});
+ const weakG=gseeds.length?flood(gseeds,act,'g'):new Set();
+ E.forEach((e,i)=>{if(e.k==='L'&&CP[e.comp]?.weak&&!isOpen(e,faults)&&((weak.has(e.a)&&gnd.has(e.b))||(weak.has(e.b)&&gnd.has(e.a))||(hot.has(e.a)&&!gnd.has(e.a)&&weakG.has(e.b))||(hot.has(e.b)&&!gnd.has(e.b)&&weakG.has(e.a)))){ener.add(i);on.add(e.comp)}});
+ for(const n of hot)if(gnd.has(n)&&!n.startsWith('#'))short.add(n);
+ return{st,hot,gnd,weak,coil,ecu,act,on,ener,short}}
+let SIM=null;
+function engineStatus(sim){return VEH.engineStatus(sim,S)}
+
+/* ================= nets ================= */
+function netOf(start,thru){
+ const sim=SIM,v=new Set([start]),q=[start];
+ for(let h=0;h<q.length;h++){const n=q[h];for(const i of ADJ.get(n)||[]){const e=E[i];
+  let ok=e.k==='w'||(e.k==='c'&&!e.bond&&(STAR.has(CP[e.comp]?.kind)||e.el.startsWith('x:')));
+  if(!ok&&thru)ok=(e.k==='c'||(sim.act[i]&&e.k!=='L'&&e.k!=='k'));
+  if(!ok)continue;const m=e.a===n?e.b:e.a;if(!v.has(m)){v.add(m);q.push(m)}}}
+ return v}
+function netInfo(nodes){const ws=new Set(),pins=new Set(),ips=new Set();
+ for(const n of nodes){for(const i of ADJ.get(n)||[]){const e=E[i];if(e.k==='w'&&nodes.has(e.a)&&nodes.has(e.b))ws.add(+e.el.slice(1))}
+  if(n.startsWith('#'))continue;const base=n.replace(/[~#].*$/,'');if(isInl(base))ips.add(base);else{const c=CP[compOf(base)];if(c&&c.kind!=='sp')pins.add(base)}}
+ return{ws,pins,ips}}
+
+/* ================= geometry ================= */
+const world=$('#world'),svg=$('#map'),stage=$('#stage');
+const P=()=>PG[page];
+function partsOf(w){const out=[];const pg=P();for(const e of pg.edges)for(const p of e.parts)if(p.w===w)out.push(p);return out}
+function mid(pts){let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);let h=L/2;
+ for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(h<=d){const f=d?h/d:0;return[pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f,Math.abs(pts[i][0]-pts[i-1][0])<1]}h-=d}return[...pts[0],false]}
+function elPos(el){
+ if(/^w\d+$/.test(el)){const p=partsOf(+el.slice(1))[0];return p?mid(p.pts):null}
+ if(el.startsWith('x:')){for(const e of P().edges)for(const m of e.marks)if(m.n===el.slice(2))return[m.x,m.y];return null}
+ const c=elComp(el);const nd=c&&P().nodes[c];if(!nd)return null;const[x,y,w]=nd.box;return[x+w,y]}
+
+/* ================= render ================= */
+const dpath=pts=>'M'+pts.map(p=>p[0]+' '+p[1]).join('L');
+function wireSvg(p){const w=WS[p.w];const d=dpath(p.pts);const parts=w.col.split(/[-\/]/);
+ const base=w.col==='CABLE'?COL.B:w.col==='BUS'?'#9aa0a6':COL[parts[0]]||'#888';
+ const sw=w.col==='CABLE'?4.2:2.8;
+ let s=`<g class="w" data-w="${p.w}"><path class="halo" d="${d}"/><path class="wc" d="${d}" style="stroke-width:${sw+1.8}px"/><path class="wb" d="${d}" style="stroke:${base};stroke-width:${sw}px"/>`;
+ if(parts[1]&&COL[parts[1]])s+=`<path class="ws" d="${d}" style="stroke:${COL[parts[1]]}"/>`;
+ if(w.col!=='BUS'){const m=mid(p.pts);s+=`<text class="wl" x="${m[0]+(m[2]?5:0)}" y="${m[1]+(m[2]?3:-5)}" ${m[2]?'':'text-anchor="middle"'}>${esc(w.col==='CABLE'?'cable':w.col)}</text>`}
+ return s+`<path class="wh" d="${d}"/></g>`}
+function compSvg(id,nd){const c=CP[id];const[x,y,w,h]=nd.box;
+ if(c.kind==='sp')return`<g class="c" data-c="${id}"><circle class="sp" cx="${x+w/2}" cy="${y+h/2}" r="3.6"/><circle cx="${x+w/2}" cy="${y+h/2}" r="10" fill="transparent"/></g>`;
+ if(c.kind==='jc')return`<g class="c k-sw" data-c="${id}"><rect class="bxr" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/><text class="tag" x="${x+w/2}" y="${y+h/2+4}" text-anchor="middle" style="font-size:10px">${esc(tagOf(c))}</text></g>`;
+ if(c.kind==='gnd'){const cx=x+w/2,t=y+4;return`<g class="c" data-c="${id}"><rect x="${x-4}" y="${y-2}" width="${w+8}" height="${h+4}" fill="transparent"/><path class="gs" d="M${cx} ${y}V${t+4}M${cx-11} ${t+4}H${cx+11}M${cx-7} ${t+9}H${cx+7}M${cx-3} ${t+14}H${cx+3}"/><text class="tag" x="${cx+14}" y="${t+16}" style="font-size:10.5px">${esc(tagOf(c))}</text></g>`}
+ const cat=KCAT[c.kind]||'';const lines=boxLines(c);
+ let s=`<g class="c k-${cat}" data-c="${id}"><rect class="bxr" x="${x}" y="${y}" width="${w}" height="${h}" rx="${cat==='load'?12:5}"/>`;
+ const top=y+h/2-(lines.length*12)/2+4;
+ s+=`<text class="tag" x="${x+w/2}" y="${top+6}" text-anchor="middle">${esc(tagOf(c))}</text>`;
+ lines.forEach((l,i)=>s+=`<text class="nm" x="${x+w/2}" y="${top+19+i*12}" text-anchor="middle">${esc(l)}</text>`);
+ for(const[pin,pp]of Object.entries(nd.ports||{})){const[px,py,sd]=pp;
+  s+=`<circle class="pd" data-p="${esc(id+'.'+pin)}" cx="${px}" cy="${py}" r="3"/>`;
+  const tx=sd==='W'?px+6:sd==='E'?px-6:px,ty=sd==='N'?py+11:sd==='S'?py-5:py+3;
+  s+=`<text class="pn" x="${tx}" y="${ty}" text-anchor="${sd==='W'?'start':sd==='E'?'end':'middle'}">${esc(pin)}</text>`}
+ return s+'</g>'}
+function boxLines(c){const name=c.name.replace(/\s*\(.*\)$/,'');const words=name.split(' '),out=[];let cur='';
+ for(const w of words){if((cur+' '+w).trim().length>24&&cur){out.push(cur);cur=w}else cur=(cur+' '+w).trim()}if(cur)out.push(cur);
+ if(out.length>2){out.length=2;out[1]=out[1].replace(/.{0,2}$/,'…')}return out}
+function render(){
+ const pg=P();let s='<g id="wires">';
+ for(const e of pg.edges)for(const p of e.parts)if(p.pts.length>1)s+=wireSvg(p);
+ s+='</g><g id="marks">';
+ for(const e of pg.edges)for(const m of e.marks){const t=compOf(m.n)+'·'+pinOf(m.n),w=t.length*5.2+8;
+  s+=`<g class="ip" data-n="${esc(m.n)}"><rect x="${m.x-w/2}" y="${m.y-7}" width="${w}" height="14" rx="3"/><text x="${m.x}" y="${m.y+3}" text-anchor="middle">${esc(t)}</text></g>`}
+ s+='</g><g id="comps">';
+ for(const[id,nd]of Object.entries(pg.nodes))s+=compSvg(id,nd);
+ for(const st of pg.stubs){const[x,y,w,h]=st.box;s+=`<g class="st" data-o="${esc(st.id)}"><title>${esc('Continues on: '+PG[st.go].t)}</title><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/><text x="${x+w/2}" y="${y+h/2+3.5}" text-anchor="middle">${esc(st.label)} ›</text></g>`}
+ s+='</g><g id="bdg"></g>';
+ world.innerHTML=s;
+ $('#ptb').textContent=pg.t;$('#pts').textContent=DATA.groups[pg.g];
+ paint()}
+
+/* ================= paint (state classes) ================= */
+let NET=null;
+function selNet(){if(!sel)return null;
+ if(sel.k==='w'){const w=WS[sel.id];return netInfo(netOf(endNode(sel.id,w.a),U.thru))}
+ if(sel.k==='x')return netInfo(netOf(sel.id+'#0',U.thru));
+ if(sel.k==='c'){const c=CP[sel.id];const ws=new Set(),pins=new Set(),ips=new Set();
+  WS.forEach((w,i)=>{if(compOf(w.a)===sel.id||compOf(w.b)===sel.id){ws.add(i)}});return{ws,pins,ips,comp:1}}
+ return null}
+function paint(){
+ SIM=simulate(S,U.fsim,phase);NET=selNet();
+ svg.classList.toggle('live',U.live);svg.classList.toggle('dim',!!NET);
+ for(const g of world.querySelectorAll('.w')){const i=+g.dataset.w,w=WS[i];const a=endNode(i,w.a);
+  const hot=SIM.hot.has(a)&&!SIM.gnd.has(a);
+  g.classList.toggle('hot',hot);g.classList.toggle('sel',!!NET&&!NET.comp&&NET.ws.has(i));g.classList.toggle('near',!!NET&&!!NET.comp&&NET.ws.has(i));
+  g.classList.toggle('bad',marks['w'+i]?.st==='bad')}
+ const hlc=new Set();if(NET)for(const p of NET.pins)hlc.add(compOf(p));
+ for(const g of world.querySelectorAll('.c')){const id=g.dataset.c;
+  g.classList.toggle('on',SIM.on.has(id));g.classList.toggle('hl',hlc.has(id));g.classList.toggle('cur',sel?.k==='c'&&sel.id===id);
+  g.classList.toggle('bad',marks[id]?.st==='bad');g.classList.toggle('ok',marks[id]?.st==='ok')}
+ for(const p of world.querySelectorAll('.pd'))p.classList.toggle('hl',!!NET&&NET.pins.has(p.dataset.p));
+ for(const g of world.querySelectorAll('.ip')){const n=g.dataset.n;g.classList.toggle('sel',!!NET&&NET.ips.has(n));g.classList.toggle('bad',marks['x:'+n]?.st==='bad')}
+ badges();navCounts();tabCounts();snap()}
+
+/* ================= view ================= */
+function applyV(){const v=V[page];world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);
+ svg.classList.toggle('lod0',v.k<.5);svg.classList.toggle('lod1',v.k>=.5&&v.k<.85)}
+function fit(){const pg=P(),r=stage.getBoundingClientRect();const top=60,bot=innerWidth<=900?(aside.getBoundingClientRect().height):0;
+ const k=Math.min(r.width/(pg.w+20),(r.height-top-bot)/(pg.h+20),1.4);V[page]={k,x:(r.width-pg.w*k)/2,y:top+((r.height-top-bot)-pg.h*k)/2};applyV()}
+function zoomAt(f,cx,cy){const v=V[page];const k=Math.max(.12,Math.min(5,v.k*f));const ff=k/v.k;v.x=cx-(cx-v.x)*ff;v.y=cy-(cy-v.y)*ff;v.k=k;applyV();snap()}
+function focusOn(pt){if(!pt)return;const v=V[page],r=stage.getBoundingClientRect();const bot=innerWidth<=900?aside.getBoundingClientRect().height:0;
+ if(v.k<.9)v.k=.9;v.x=r.width/2-pt[0]*v.k;v.y=(r.height-bot)/2-pt[1]*v.k;applyV()}
+const ptrs=new Map();let drag=null,moved=0,pinch=null;
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('#zoom'))return;stage.setPointerCapture?.(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0;
+ if(ptrs.size===1)drag={x:e.clientX,y:e.clientY,vx:V[page].x,vy:V[page].y,t:e.target};
+ if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:V[page].k};drag=null}});
+stage.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);const r=stage.getBoundingClientRect();
+ if(pinch&&ptrs.size===2){const[a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);const cx=(a[0]+b[0])/2-r.left,cy=(a[1]+b[1])/2-r.top;zoomAt(pinch.k*d/pinch.d/V[page].k,cx,cy);moved=99;return}
+ if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved=Math.max(moved,Math.abs(dx)+Math.abs(dy));if(moved>4){V[page].x=drag.vx+dx;V[page].y=drag.vy+dy;applyV()}}});
+const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+ if(drag&&moved<=4&&e.type==='pointerup')clickAt(drag.t);if(!ptrs.size){drag=null;snap()}};
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+$('#zin').onclick=()=>{const r=stage.getBoundingClientRect();zoomAt(1.35,r.width/2,r.height/2)};
+$('#zout').onclick=()=>{const r=stage.getBoundingClientRect();zoomAt(1/1.35,r.width/2,r.height/2)};
+$('#zfit').onclick=()=>{fit();snap()};
+function clickAt(t){
+ const w=t.closest?.('.w'),c=t.closest?.('.c'),ip=t.closest?.('.ip'),st=t.closest?.('.st');
+ if(ip)select({k:'x',id:ip.dataset.n});
+ else if(st){const s=P().stubs.find(x=>x.id===st.dataset.o);const r=RUNS[s.r];goPage(s.go,{k:'w',id:r.seq[0]},s.tgt)}
+ else if(w)select({k:'w',id:+w.dataset.w});
+ else if(c)select({k:'c',id:c.dataset.c});
+ else{sel=null;paint();if(tab==='info')panel()}}
+function select(x){sel=x;TID=null;if(tab!=='test'&&(tab!=='diag'||innerWidth>900))tab='info';if(innerWidth<=900&&aside.classList.contains('min'))setSheet('');paint();panel()}
+
+/* ================= pages / nav ================= */
+const nav=$('#nav'),aside=$('#side');
+function navHtml(){let s='';DATA.groups.forEach((g,gi)=>{s+=`<h2>${esc(g)}</h2>`;for(const p of PAGES.filter(p=>p.g===gi))s+=`<button data-pg="${p.id}"><span>${esc(p.t)}</span><span class="n" data-n="${p.id}"></span></button>`});nav.innerHTML=s}
+function navCounts(){for(const b of nav.querySelectorAll('button[data-pg]'))b.dataset.pg===page?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+ for(const sp of nav.querySelectorAll('.n')){const pg=PG[sp.dataset.n];const nb=Object.keys(marks).filter(id=>marks[id].st==='bad'&&onPageEl(id,pg.id)).length;sp.textContent=nb?nb+' faulty':'';sp.classList.toggle('bad',!!nb)}}
+function onPageEl(id,pid){const pg=PG[pid];if(/^w\d+$/.test(id))return pg.edges.some(e=>e.parts.some(p=>p.w===+id.slice(1)));if(id.startsWith('x:'))return pg.edges.some(e=>e.marks.some(m=>m.n===id.slice(2)));const c=elComp(id);return !!(c&&pg.nodes[c])}
+nav.onclick=e=>{const b=e.target.closest('button[data-pg]');if(!b)return;goPage(b.dataset.pg);nav.classList.remove('open')};
+$('#menu').onclick=()=>nav.classList.toggle('open');
+function goPage(id,selx,focusComp){page=id;if(selx!==undefined)sel=selx;
+ try{if(location.hash.slice(1)!==id)history.replaceState(null,'','#'+id)}catch{}
+ render();if(!V[page])fit();else applyV();
+ if(focusComp&&P().nodes[focusComp]){const b=P().nodes[focusComp].box;focusOn([b[0]+b[2]/2,b[1]+b[3]/2])}
+ else if(selx){const pt=selx.k==='w'?elPos('w'+selx.id):selx.k==='x'?elPos('x:'+selx.id):elPos(selx.id);if(pt)focusOn(pt)}
+ panel();snap()}
+function pageFor(el){if(onPageEl(el,page))return page;const pg=PAGES.find(p=>onPageEl(el,p.id)&&(!/^w\d+$/.test(el)||p.edges.some(e=>!e.stub&&e.parts.some(q=>q.w===+el.slice(1)))))||PAGES.find(p=>onPageEl(el,p.id));return pg?.id}
+function show(el){const pid=pageFor(el);if(!pid){toast('Not drawn on any page');return}
+ const x=/^w\d+$/.test(el)?{k:'w',id:+el.slice(1)}:el.startsWith('x:')?{k:'x',id:el.slice(2)}:{k:'c',id:elComp(el)};
+ const keepTab=tab;goPage(pid,x);tab=keepTab;panel();const pt=elPos(el);if(pt)focusOn(pt)}
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(PG[h]&&h!==page)goPage(h)});
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
+
+/* ================= search ================= */
+const q=$('#q'),qres=$('#qres');
+const IDX=[];
+for(const c of Object.values(CP)){if(c.kind==='sp')continue;IDX.push({t:'c',id:c.id,a:tagOf(c),b:c.name+' · '+(KNAME[c.kind]||c.kind),s:(c.id+' '+tagOf(c)+' '+c.name+' '+(c.loc||'')).toLowerCase()})}
+const CODES={};for(const n in INL)(CODES[compOf(n)]=CODES[compOf(n)]||[]).push(n);
+for(const[code,ns]of Object.entries(CODES))IDX.push({t:'x',id:ns[0],a:code,b:`${VEH.CONN?.[code]?VEH.CONN[code]+', p':'Wire-to-wire connector, p'}ins ${ns.map(pinOf).sort((a,b)=>a-b).join(', ')}`,s:(code+' connector '+(VEH.CONN?.[code]||'')).toLowerCase()});
+for(const p of PAGES)IDX.push({t:'p',id:p.id,a:p.t,b:'Circuit page · '+DATA.groups[p.g],s:(p.t+' '+DATA.groups[p.g]).toLowerCase()});
+q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();if(!v){qres.classList.remove('open');return}
+ let r;const cm=WS.find(w=>w.col.toLowerCase()===v)?.col;
+ if(/^[a-z]{1,2}([-\/][a-z]{1,2})?$/i.test(v)&&cm){const ws=WS.map((w,i)=>[w,i]).filter(([w])=>w.col===cm);r=ws.slice(0,40).map(([w,i])=>({t:'w',id:i,a:`${w.col} wire`,b:`${endTxt(w.a)} → ${endTxt(w.b)}`}))}
+ else{const rank=x=>{const a=x.a.toLowerCase(),b=x.b.toLowerCase().split(' · ')[0];return a===v||b===v?0:a.startsWith(v)||b.startsWith(v)?1:(' '+x.s).includes(' '+v)?2:3};
+  r=IDX.filter(x=>x.s.includes(v)).map(x=>[rank(x),x]).sort((p,q)=>p[0]-q[0]||p[1].b.length-q[1].b.length).map(p=>p[1]).slice(0,30)}
+ qres.innerHTML=r.length?r.map(x=>`<button data-t="${x.t}" data-id="${esc(x.id)}">${esc(x.a)}<small>${esc(x.b)}</small></button>`).join(''):'<p class="mut" style="padding:8px 12px">No match</p>';qres.classList.add('open')});
+qres.onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t,id=b.dataset.id;qres.classList.remove('open');q.value='';q.blur();
+ if(t==='p')goPage(id);else if(t==='c'){const c=CP[id];const pid=c.pg.includes(page)?page:c.pg[0];tab='info';goPage(pid,{k:'c',id},id)}
+ else if(t==='x'){tab='info';show('x:'+id)}else if(t==='w'){tab='info';show('w'+id)}};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.srch'))qres.classList.remove('open')});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){qres.querySelector('button')?.click()}if(e.key==='Escape'){qres.classList.remove('open');q.blur()}});
+
+/* ================= text helpers ================= */
+function endTxt(n){if(isInl(n))return`${compOf(n)} pin ${pinOf(n)}`;const c=CP[compOf(n)];if(c.kind==='sp')return'splice';const p=pinOf(n);return p&&Object.keys(c.pins).length>1?`${tagOf(c)} pin ${p}`:tagOf(c)}
+const refTxt=r=>VEH.refTxt(r);
+function liveTxt(n){if(!U.live)return'';const h=SIM.hot.has(n),g=SIM.gnd.has(n);return h&&g?'<span class="live x">hot and ground</span>':h?'<span class="live h">12 V</span>':g?'<span class="live g">ground</span>':'<span class="live">no voltage</span>'}
+function swatch(col){const p=col.split(/[-\/]/);const a=col==='CABLE'?COL.B:col==='BUS'?'#9aa0a6':COL[p[0]]||'#888',b=COL[p[1]];
+ return`<span class="sw" style="background:${b?`repeating-linear-gradient(90deg,${a} 0 6px,${b} 6px 9px)`:a}"></span>`}
+function pageChips(c){return c.pg.map(p=>`<button class="chip lnk" data-go="${p}" data-c="${c.id}">${esc(PG[p].t)}</button>`).join('')}
+function condTxt(c){if(!c)return'always';return parseCond(c).map(a=>a.map(t=>(t.neg?'not ':'')+termTxt(t)).join(' and ')).join(', or ')}
+function termTxt(t){const r=VEH.termTxt(t);if(r!==undefined)return r;
+ switch(t.k){case'hot':return endTxt(t.v)+' has 12 V';case'gnd':return endTxt(t.v)+' is grounded';case'self':return'its coil is energised'}
+ return t.v?t.k+' at '+t.v:t.k}
+
+/* ================= panels ================= */
+const pb=$('#pb');
+function panel(){for(const b of $('#tabs').children)b.setAttribute('aria-selected',b.dataset.t===tab);
+ pb.innerHTML=tab==='live'?livePanel():tab==='info'?infoPanel():tab==='test'?testPanel():tab==='diag'?diagPanel():aboutPanel();pb.scrollTop=0}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;if(innerWidth<=900&&aside.classList.contains('min'))setSheet('');panel();badges();snap()};
+function tabCounts(){const nb=Object.values(marks).filter(m=>m.st==='bad').length;const b=$('#tabs [data-t=diag]');b.innerHTML='Diagnose'+(nb?`<span class="cnt">${nb}</span>`:'')}
+const CTL=VEH.CTL,TOG=VEH.TOG;
+const rel=pg=>pg==='*'||pg.split(' ').includes(page);
+function segHtml(c){return`<div class="seg"><label>${esc(c.l)}</label><div>${c.o.map(([v,t])=>`<button data-k="${c.k}" data-v="${v}" aria-pressed="${S[c.k]===v}">${esc(t)}</button>`).join('')}</div></div>`}
+function livePanel(){
+ const pg=P();const here=new Set(Object.keys(pg.nodes));
+ const on=[...SIM.on].filter(id=>here.has(id)&&CP[id].kind!=='ecu');
+ let s=`<h3>${esc(pg.t)}</h3><p class="mut sm">Set the switches. Wires with 12 V glow orange; working parts light up.</p>`;
+ const miss=engineStatus(SIM);if(miss&&miss.length)s+=`<div class="warn">The engine could not run: ${esc(miss.join('; '))}.</div>`;
+ if(SIM.short.size)s+=`<div class="warn">Model check: 12 V and ground meet at ${esc([...SIM.short].slice(0,4).map(n=>endTxt(n.replace(/[~#].*$/,''))).join(', '))}.</div>`;
+ s+=`<h4>Working now on this page</h4><div class="runlist">${on.length?on.map(id=>`<span class="pill on">${esc(tagOf(CP[id]))}</span>`).join(''):'<span class="mut sm">Nothing on this page is powered.</span>'}</div>`;
+ const nb=Object.values(marks).filter(m=>m.st==='bad').length;
+ if(nb&&U.fsim)s+=`<p class="sm mut">${nb} part${nb>1?'s are':' is'} marked faulty and treated as open circuit.</p>`;
+ s+=`<h4>Controls for this page</h4>`+CTL.filter(c=>rel(c.pg)).map(segHtml).join('')+`<div class="tg">${TOG.filter(t=>rel(t[2])).map(([k,l])=>`<button data-tk="${k}" aria-pressed="${!!S[k]}">${esc(l)}</button>`).join('')}</div>`;
+ const others=CTL.filter(c=>!rel(c.pg)),ot=TOG.filter(t=>!rel(t[2]));
+ s+=`<details><summary>All other controls</summary>${others.map(segHtml).join('')}<div class="tg">${ot.map(([k,l])=>`<button data-tk="${k}" aria-pressed="${!!S[k]}">${esc(l)}</button>`).join('')}</div></details>`;
+ s+=`<h4>View</h4><label class="chk"><input type="checkbox" id="o-live" ${U.live?'checked':''}> Show live 12 V and working parts</label><label class="chk"><input type="checkbox" id="o-fsim" ${U.fsim?'checked':''}> Parts marked faulty break the circuit</label><div class="acts"><button class="btn" id="o-reset">Reset switches</button></div>`;
+ return s}
+pb.addEventListener('click',e=>{const t=e.target;
+ const b=t.closest('button');if(!b)return;
+ if(b.dataset.k){let v=b.dataset.v;if(v==='true')v=true;else if(v==='false')v=false;S[b.dataset.k]=v;VEH.onSet?.(b.dataset.k,v,S);paint();panel();return}
+ if(b.dataset.tk){S[b.dataset.tk]=!S[b.dataset.tk];VEH.onSet?.(b.dataset.tk,S[b.dataset.tk],S);paint();panel();return}
+ if(b.id==='o-reset'){S={...S0};paint();panel();return}
+ if(b.dataset.go){const c=b.dataset.c;goPage(b.dataset.go,c?{k:'c',id:c}:undefined,c);return}
+ if(b.dataset.show){show(b.dataset.show);return}
+ if(b.dataset.test){openTest(b.dataset.test);return}
+ if(b.dataset.tr){const t=b.dataset.tr,j=t.lastIndexOf('|'),k=t.slice(0,j),v=t.slice(j+1);if(TR[k]===v)delete TR[k];else TR[k]=v;const y=pb.scrollTop;panel();pb.scrollTop=y;snap();return}
+ if(b.dataset.tapply){S={...S0,...JSON.parse(b.dataset.tapply)};paint();const y=pb.scrollTop;panel();pb.scrollTop=y;return}
+ if(b.dataset.tmark){for(const id of b.dataset.tmark.split(','))marks[id]={st:'bad',sym:'dead'};DX=null;paint();tab='diag';panel();return}
+ if(b.id==='t-copy'){const t=planText();navigator.clipboard?.writeText(t).then(()=>toast('Test plan copied'),()=>toast('Copy was blocked'));return}
+ if(b.id==='t-clear'){const id=testId();for(const k of Object.keys(TR))if(k.startsWith(id+'|'))delete TR[k];panel();snap();return}
+ if(b.dataset.sel){const[k,id]=b.dataset.sel.split('|');if(k==='w')show('w'+id);else if(k==='x')show('x:'+id);else{const c=CP[id];tab='info';goPage(c.pg.includes(page)?page:c.pg[0],{k:'c',id},id)}return}
+ if(b.dataset.mark){const[id,st]=b.dataset.mark.split('|');if(st==='clear')delete marks[id];else marks[id]={st,sym:marks[id]?.sym||'dead'};DX=null;paint();panel();return}
+ if(b.dataset.ex){example(b.dataset.ex);return}
+ if(b.id==='d-clear'){marks={};DX=null;paint();panel();return}
+ if(b.id==='d-thru'){U.thru=!U.thru;paint();panel();return}
+});
+pb.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='o-live'){U.live=t.checked;paint()}else if(t.id==='o-fsim'){U.fsim=t.checked;paint()}
+ else if(t.dataset.sym){marks[t.dataset.sym].sym=t.value;DX=null;panel();badges();snap()}});
+function markBtns(id){const m=marks[id];return`<div class="acts"><button class="btn" data-test="${esc(id)}">Test steps</button>${m?.st==='bad'?'':`<button class="btn bad" data-mark="${esc(id)}|bad">Mark faulty</button>`}${m?.st==='ok'?'':`<button class="btn ok" data-mark="${esc(id)}|ok">Mark as working</button>`}${m?`<button class="btn" data-mark="${esc(id)}|clear">Clear mark</button>`:''}</div>${m?`<p class="sm">${m.st==='bad'?'Marked faulty. See the Diagnose tab.':'Marked as working: the diagnosis uses this to rule things out.'}</p>`:''}`}
+function infoPanel(){
+ if(!sel)return`<h3>Nothing selected</h3><p>Tap a wire to trace its circuit, a part to see its pins, or a small connector box (for example <span class="chip">${esc(VEH.inlEx)}</span>) to see that connector pin.</p><p class="mut sm">Pan by dragging. Zoom with the mouse wheel, a pinch, or the + and − buttons.</p>`;
+ if(sel.k==='w')return wireInfo(sel.id);if(sel.k==='x')return inlInfo(sel.id);return compInfo(sel.id)}
+function netList(nodes){const ni=netInfo(nodes);const by={};for(const p of ni.pins){const c=compOf(p);(by[c]=by[c]||[]).push(pinOf(p))}
+ const rows=Object.entries(by).sort((a,b)=>tagOf(CP[a[0]]).localeCompare(tagOf(CP[b[0]])));
+ return`<table><tr><th>Part</th><th>Pin</th><th>On page</th></tr>${rows.map(([c,ps])=>`<tr><td><button class="lnk" data-sel="c|${esc(c)}">${esc(tagOf(CP[c]))}</button><br><span class="mut sm">${esc(CP[c].name)}</span></td><td>${esc(ps.filter(Boolean).join(', ')||'–')}</td><td>${pageChips(CP[c])}</td></tr>`).join('')}</table>${ni.ips.size?`<p class="sm mut">Through connector pins: ${[...ni.ips].map(n=>`<button class="chip lnk" data-sel="x|${esc(n)}">${esc(compOf(n)+'·'+pinOf(n))}</button>`).join('')}</p>`:''}`}
+function runTxt(k){const r=RUNS[k];let s=endTxt(r.a);r.seq.forEach((w,j)=>{s+=` —${WS[w].col}→ `+(j<r.via.length?`[${compOf(r.via[j])}·${pinOf(r.via[j])}]`:endTxt(r.b))});return s}
+function wireInfo(i){const w=WS[i];const n0=endNode(i,w.a);
+ let s=`<h3>${swatch(w.col)}${esc(w.col==='CABLE'?'Battery cable':w.col==='BUS'?'Bus bar':w.col+' wire')}</h3><p class="mut sm">${esc(colName(w.col))} · ${esc(refTxt(w.ref))}</p>`;
+ s+=`<p><b>From</b> ${esc(endTxt(w.a))} ${liveTxt(endNode(i,w.a))}<br><b>To</b> ${esc(endTxt(w.b))} ${liveTxt(endNode(i,w.b))}</p>`;
+ if(RUNS[RUNOF[i]].seq.length>1)s+=`<p class="sm"><b>Whole run:</b> ${esc(runTxt(RUNOF[i]))}</p>`;
+ if(w.check)s+=`<div class="chkf"><b>Check this:</b> ${esc(w.check)}</div>`;if(w.note)s+=`<div class="note">${esc(w.note)}</div>`;
+ s+=markBtns('w'+i);
+ s+=`<h4>Everything on this circuit</h4><div class="acts"><button class="btn" id="d-thru" aria-pressed="${U.thru}">${U.thru?'Stop at fuses and switches':'Follow through fuses and closed switches'}</button></div>`+netList(netOf(n0,U.thru));
+ return s}
+function inlInfo(n){const ws=INL[n];
+ let s=`<h3>Connector ${esc(compOf(n))}, pin ${esc(pinOf(n))}</h3><p class="mut sm">${esc(VEH.CONN?.[compOf(n)]||'Wire-to-wire connector between two harnesses.')}</p><table><tr><th>Side</th><th>Wire</th><th>Goes to</th></tr>${ws.map((w,j)=>{const W=WS[w];const far=W.a===n?W.b:W.a;return`<tr><td>${j+1}</td><td><button class="lnk" data-sel="w|${w}">${swatch(W.col)}${esc(W.col)}</button></td><td>${esc(endTxt(far))} ${liveTxt(n+'#'+j)}</td></tr>`}).join('')}</table>`;
+ const others=(CODES[compOf(n)]||[]).filter(x=>x!==n);if(others.length)s+=`<p class="sm">Other pins of ${esc(compOf(n))}: ${others.map(x=>`<button class="chip lnk" data-sel="x|${esc(x)}">${esc(pinOf(x))}</button>`).join('')}</p>`;
+ s+=markBtns('x:'+n);s+=`<h4>Everything on this circuit</h4><div class="acts"><button class="btn" id="d-thru" aria-pressed="${U.thru}">${U.thru?'Stop at fuses and switches':'Follow through fuses and closed switches'}</button></div>`+netList(netOf(n+'#0',U.thru));return s}
+function compInfo(id){const c=CP[id];
+ let s=`<h3>${esc(tagOf(c))}</h3><p>${esc(c.name)}</p><p class="mut sm">${esc(KNAME[c.kind]||c.kind)}${c.loc?' · '+esc(c.loc):''}${c.ref?' · '+esc(refTxt(c.ref)):''}</p>`;
+ if(c.kind!=='sp')s+=`<p class="sm">Shown on: ${pageChips(c)}</p>`;
+ if(U.live&&SIM.on.has(id))s+=`<p><span class="pill on">Working now</span></p>`;
+ if(c.check)s+=`<div class="chkf"><b>Check this:</b> ${esc(c.check)}</div>`;if(c.note)s+=`<div class="note">${esc(c.note)}</div>`;
+ s+=markBtns(id);
+ const pins=c.kind==='sp'?['']:Object.keys(c.pins);
+ s+=`<h4>${c.kind==='sp'?'Wires at this splice':'Pins'}</h4><table><tr><th>Pin</th><th>Wires</th><th>Now</th></tr>`;
+ for(const p of pins){const n=p?id+'.'+p:id;const ws=WS.map((w,i)=>[w,i]).filter(([w])=>w.a===n||w.b===n);
+  const node=STAR.has(c.kind)?n:n;
+  s+=`<tr><td>${esc(p||'–')}${p&&c.pins[p]!==p?`<br><span class="mut sm">${esc(c.pins[p])}</span>`:''}</td><td>${ws.length?ws.map(([w,i])=>`<button class="lnk" data-sel="w|${i}">${swatch(w.col)}${esc(w.col)}</button> to ${esc(endTxt(w.a===n?w.b:w.a))}`).join('<br>'):'<span class="mut">–</span>'}</td><td>${liveTxt(node)}</td></tr>`}
+ s+='</table>';
+ if(c.links.length){s+=`<h4>How it works in this model</h4><ul class="sm">${c.links.map(l=>`<li>${esc(linkTxt(c,l))}</li>`).join('')}</ul>`}
+ return s}
+function linkTxt(c,l){const[p,q,k,cond]=l;const P=x=>c.pins[x]&&c.pins[x]!==x?`${x} (${c.pins[x]})`:x;
+ switch(k){case'c':return`${P(p)} to ${P(q)}: always connected`;case'L':return`${P(p)} to ${P(q)}: the working load (it runs when one side has 12 V and the other is grounded)`;
+ case'k':return`${P(p)} to ${P(q)}: relay coil`;case's':return`${P(p)} to ${P(q)}: contact closed when ${condTxt(cond)}`;case'e':return`${P(p)} to ${P(q)}: electronic output, on when ${condTxt(cond)}`;
+ case'd':return`${P(p)} to ${P(q)}: diode, current flows this way only`;case'c2':return`${P(p)} to ${P(q)}: internal signal link`;default:return`${P(p)} to ${P(q)}: signal only (${k}), not simulated`}}
+
+/* ================= diagnosis ================= */
+const PRI={fuse:.8,fl:.4,res:.3,splice:.3,jc:.35,bus:.08,ground:.75,strap:.45,battery:.6,wire:.25,relayc:.6,relayk:.35,switch:.6,ecu:.12,module:.3,load:.7,pin:.45,sensor:.4,diode:.25,socket:.3};
+const MOD={dead:{fuse:1.6,fl:1.3,relayc:1.3,relayk:1.2,load:1.2,ground:1.1,pin:.9,wire:.9},
+ inter:{fuse:.25,fl:.3,relayc:1.4,switch:1.6,pin:1.9,ground:1.6,wire:1.4,splice:1.4,jc:1.6,strap:1.2,relayk:.7},
+ weak:{fuse:.08,fl:.5,relayc:1.7,switch:1.7,pin:1.7,jc:1.5,ground:2.2,strap:2.2,battery:2.2,wire:.7,ecu:.2,module:.4,relayk:.3,load:1.1,diode:.6},
+ blows:{fuse:.02,fl:.05,wire:2.6,load:1.8,pin:.9,splice:1.1,jc:.8,relayc:.1,relayk:.8,switch:.3,ground:.02,strap:.02,battery:.02,ecu:.3,module:.6,sensor:.1,bus:.02,res:.4,diode:.5},
+ stuck:{relayc:2.2,switch:2,ecu:1.3,module:1.2,wire:1.2,fuse:.02,fl:.02,ground:.05,strap:.05,battery:.02,load:.3,pin:.3,relayk:.3,splice:.2,jc:.2,res:.1,sensor:.1,bus:.02,diode:.8}};
+const SYM={dead:'Does not work at all',inter:'Works sometimes',weak:'Weak, slow or dim',blows:'Blows its fuse',stuck:'Will not switch off'};
+const SYMWHY={dead:'A dead circuit is usually an open circuit: a blown fuse, a failed relay or switch contact, a broken wire or a lost ground.',inter:'Intermittent faults are mostly loose or corroded terminals, worn switch contacts and chafed wires that open with heat or vibration.',weak:'Weak, slow or dim points to extra resistance: corroded grounds, worn contacts, poor terminals, or a weak battery.',blows:'A blown fuse means a short to ground after that fuse: a chafed wire, a shorted part, or a pinched terminal.',stuck:'Something that will not switch off usually has welded relay contacts, a stuck switch, or a control wire shorted to ground.'};
+const PLUG=new Set(['relay','sw','lamp','lamp2','motor','alt','ecu','module','coil','sensor','horn','res','inj','act','flasher','starter','diode','filter','socket']);
+const PRE=VEH.PRE;
+const SCN=new Map();
+function simFor(st){const k=JSON.stringify(st);let s=SCN.get(k);if(!s){s=simulate(st,false,true);s.cc=new Map();SCN.set(k,s)}return s}
+function stTxt(st){const d=Object.keys(S0).filter(k=>st[k]!==S0[k]);const L=VEH.stLabels;
+ return[VEH.stLead(st),...d.filter(k=>k!=='key').map(k=>typeof st[k]==='boolean'?(VEH.boolTxt?.[k]?.[+st[k]]??(TOG.find(t=>t[0]===k)?.[1]||k).toLowerCase()+(k==='run'?' running':'')):`${L[k]||k} ${String(st[k]).toLowerCase().replace('_',' ')}`)].join(', ')}
+function itemNodes(id){if(/^w\d+$/.test(id)){const i=+id.slice(1),w=WS[i];return[endNode(i,w.a),endNode(i,w.b)]}if(id.startsWith('x:'))return[id.slice(2)+'#0',id.slice(2)+'#1'];
+ const c=CP[id];if(!c)return[];if(c.kind==='sp')return[c.id];return Object.keys(c.pins).map(p=>c.id+'.'+p)}
+function scenario(id){const c=CP[id];const ld=c?E.map((e,i)=>[e,i]).filter(([e])=>e.comp===id&&(e.k==='L'||e.k==='k')).map(([,i])=>i):[];
+ const ns=itemNodes(id);
+ const test=ld.length?s=>ld.some(i=>s.ener.has(i)):s=>ns.some(n=>s.hot.has(n)&&!s.gnd.has(n)&&!n.startsWith('#'));
+ const cands=[S,...PRE.map(p=>({...S0,...p}))];
+ for(const st of cands){const s=simFor(st);if(test(s))return{sim:s,st,found:true}}
+ return{sim:simFor(S),st:S,found:false}}
+function bfsA(sim,start,skip){const dir=start==='BAT.P'?'h':'g';const par=new Map([[start,-1]]),q=[start];
+ for(let h=0;h<q.length;h++){const n=q[h];for(const i of ADJ.get(n)||[]){if(!sim.act[i])continue;const e=E[i];if(e.el===skip)continue;if(e.k==='d'&&(dir==='h'?e.a!==n:e.b!==n))continue;const m=e.a===n?e.b:e.a;if(!par.has(m)){par.set(m,i);q.push(m)}}}return par}
+function chain(sim,start,target){const key=start+'>'+target;if(sim.cc.has(key))return sim.cc.get(key);
+ const par=sim.cc.get(start)||(sim.cc.set(start,bfsA(sim,start)),sim.cc.get(start));let res=null;
+ if(par.has(target)){const path=[];let n=target;while(par.get(n)!==-1){const e=E[par.get(n)];path.push(e.el);n=e.a===n?e.b:e.a}
+  const steps=[];n=target;while(par.get(n)!==-1){const e=E[par.get(n)];steps.push({n,el:e.el});n=e.a===n?e.b:e.a}steps.push({n:start,el:null});steps.reverse();
+  const els=[...new Set(path.reverse())];res={els,steps,crit:new Set(els.filter(el=>!bfsA(sim,start,el).has(target)))}}
+ sim.cc.set(key,res);return res}
+function depsOf(id){
+ const sc=scenario(id),sim=sc.sim,out=new Map(),seen=new Set();
+ const add=(el,crit,depth,role)=>{const o=out.get(el);if(!o)out.set(el,{crit,depth,roles:[role]});else{o.crit=o.crit||crit;o.depth=Math.min(o.depth,depth);if(!o.roles.includes(role))o.roles.push(role)}};
+ const conn=(cid,depth,role)=>{if(cid&&PLUG.has(CP[cid]?.kind)){add('conn:'+cid,true,depth,role);ELI['conn:'+cid]??={t:'pin',label:`Connector and terminals at ${tagOf(CP[cid])}`,comp:cid,el:'conn:'+cid}}};
+ const nodeChain=(n,depth,who)=>{if(depth>5)return;if(sim.hot.has(n)&&!sim.gnd.has(n))chainAdd(chain(sim,'BAT.P',n),depth,`In the supply to ${who}`);else if(sim.gnd.has(n)&&!sim.hot.has(n))chainAdd(chain(sim,'BAT.N',n),depth,`In the ground path of ${who}`)};
+ function chainAdd(res,depth,role){if(!res)return;for(const el of res.els){add(el,res.crit.has(el),depth,role);const inf=ELI[el];if(!inf)continue;
+  if(inf.k&&inf.k!=='c'&&inf.k!=='w')conn(inf.comp,depth,role);if(inf.cond)condDeps(inf,depth+1)}}
+ function condDeps(inf,depth){if(depth>5||seen.has('c'+inf.el))return;seen.add('c'+inf.el);const c=CP[inf.comp],who=tagOf(c);
+  for(const a of parseCond(inf.cond))for(const t of a){if(t.neg)continue;
+   if(t.k==='self')coilDeps(inf.comp,depth);
+   else if(t.k==='hot'||t.k==='gnd')nodeChain(t.v,depth,`the control signal of ${who}`);
+   else if(t.k==='ecu'){modDeps('ECU',depth);if(sim.hot.has('ECU.STA'))nodeChain('ECU.STA',depth+1,'the ECU starter signal (STA)')}
+   else if(t.k==='flash'||t.k==='charge')modDeps(inf.comp,depth)}
+  if(inf.k==='e'){modDeps(inf.comp,depth);for(const p of inf.need||[])nodeChain(inf.comp+'.'+p,depth,`${who} pin ${p}`)}}
+ function coilDeps(cid,depth){if(seen.has('k'+cid)||depth>5)return;seen.add('k'+cid);const c=CP[cid];
+  for(const l of c.links.filter(l=>l[2]==='k')){add(`${cid}:${l[0]}-${l[1]}`,true,depth,`Coil that switches the ${tagOf(c)}`);for(const p of[l[0],l[1]])nodeChain(cid+'.'+p,depth,`the ${tagOf(c)} coil`)}}
+ function modDeps(cid,depth){if(seen.has('m'+cid)||depth>5)return;seen.add('m'+cid);const c=CP[cid];
+  for(const l of c.links.filter(l=>l[2]==='L')){add(cid,true,depth,`${tagOf(c)}, which controls this circuit`);for(const p of[l[0],l[1]])nodeChain(cid+'.'+p,depth,tagOf(c))}
+  conn(cid,depth,`Wiring of the ${tagOf(c)}`)}
+ if(/^w\d+$/.test(id)||id.startsWith('x:')){add(id,true,0,id.startsWith('x:')?'The connector pin itself':'The wire itself');for(const n of itemNodes(id))nodeChain(n,0,'this wire')}
+ else{const c=CP[id],who=tagOf(c);seen.add('m'+id);
+  for(const l of c.links){if(!['c','L','s','k','e','d','c2'].includes(l[2]))continue;const el=(l[2]==='c'||l[2]==='L')?id:`${id}:${l[0]}-${l[1]}`;add(el,true,0,'Part of the faulty item itself');const inf=ELI[el];if(inf?.cond)condDeps(inf,1)}
+  if(ELI[id])add(id,true,0,'Part of the faulty item itself');
+  conn(id,0,'The faulty item\'s own connector');for(const n of itemNodes(id))nodeChain(n,0,who)}
+ add('BAT',true,1,'Feeds every circuit');
+ return{deps:out,sc}}
+function testFor(el,inf,when){
+ switch(inf.t){
+ case'fuse':return`Pull it and check it with an ohmmeter, or leave it in and, with ${when}, check for 12 V on both test points on top of the fuse.`;
+ case'fl':return'Check continuity across the link with the battery disconnected. Look for a swollen or soft spot and for corrosion at its terminals.';
+ case'ground':return`Voltage-drop test with ${when}: meter between this ground and the battery − post. More than about 0.2 V means a bad ground. Clean the bolt, the eyelet and the paint under it.`;
+ case'strap':return'Voltage-drop test while the load runs (crank the engine for cable faults): meter across each end of the strap or cable. More than about 0.3 V means clean or replace it.';
+ case'battery':return'Check resting voltage (about 12.6 V when full). For a crank fault, watch the voltage while cranking; it should stay above about 9.6 V.';
+ case'wire':{const w=WS[inf.w];return`Disconnect both ends (${endTxt(w.a)} and ${endTxt(w.b)}). End-to-end resistance should be under 1 Ω and there should be no continuity to ground. Flex the harness while you watch the meter.`}
+ case'relayc':return VEH.testText[el]?VEH.testText[el]:`With ${when}: the input contact should have 12 V and the output should be within 0.2 V of it when the relay clicks. Try a known good relay of the same type.`;
+ case'relayk':return`Remove the relay and measure the coil resistance; compare it with the factory manual. Then check for 12 V on the coil feed and a good ground on the other coil pin with ${when}.`;
+ case'switch':return`Voltage-drop test across the contact with ${when}: more than about 0.3 V means worn contacts. Also back-probe its input and output pins.`;
+ case'load':return'Feed the part directly with a fused jumper from the battery and a jumper to ground. If it works that way, the fault is in its wiring or control, not the part.';
+ case'ecu':return VEH.testText.ecu||'Check its power and ground pins first.';
+ case'module':return`Check its power and ground, then its input signal with ${when}.`;
+ case'sensor':return'Unplug it and measure its resistance; compare it with the factory manual. Check the signal wires for continuity to the ECU.';
+ case'pin':return'Unplug it and look for green corrosion, pushed-back or spread terminals and broken locks. Then wiggle-test the plug with a meter on the circuit.';
+ case'splice':return'Splices are inside the harness tape. Measure voltage on the wires each side of it; if one side has voltage and the other does not, open the harness at that spot.';
+ case'jc':return'Unplug the junction connector, check its terminals for corrosion, and check continuity between its linked pins.';
+ case'bus':return'This is inside the fuse or relay block. Check for 12 V on every fuse it feeds; if all are dead, check the block input.';
+ case'diode':return'Unplug it and test with the meter diode range: about 0.5 to 0.7 V one way, open the other way.';
+ case'socket':return'Check the socket for corrosion and loose pins.';
+ case'res':return'Measure its resistance (compare with the factory manual) and inspect its connector for heat damage.'}return''}
+let DX=null;
+function diagnose(){
+ const bad=Object.entries(marks).filter(([,m])=>m.st==='bad'),ok=Object.entries(marks).filter(([,m])=>m.st==='ok');
+ if(!bad.length)return null;
+ const B=bad.map(([id,m])=>({id,sym:m.sym||'dead',...depsOf(id)})),O=ok.map(([id])=>({id,...depsOf(id)}));
+ for(const t of B)if(t.sym==='blows'){
+  t.allow=new Set();for(const[el,d]of t.deps)if(d.depth===0&&/itself|own connector/.test(d.roles.join()))t.allow.add(el);
+  const sim=t.sc.sim;
+  for(const n of itemNodes(t.id)){if(!(sim.hot.has(n)&&!sim.gnd.has(n)))continue;const ch=chain(sim,'BAT.P',n);if(!ch)continue;let fi=-1;ch.els.forEach((el,k)=>{if(['fuse','fl'].includes(ELI[el]?.t))fi=k});if(fi<0)continue;
+   const fz=ch.els[fi];t.fuse=ELI[fz].label;ch.els.slice(fi+1).forEach(x=>t.allow.add(x));
+   E.forEach((e,i)=>{if((e.k!=='L'&&e.k!=='k')||e.comp===t.id)return;const fn=[e.a,e.b].find(m=>sim.hot.has(m)&&!sim.gnd.has(m));if(!fn)return;const c2=chain(sim,'BAT.P',fn);if(!c2?.crit.has(fz))return;
+    const role=`Also fed by the ${t.fuse}: a short here blows the same fuse`;const k2=c2.els.indexOf(fz);
+    for(const x of[e.k==='L'?e.comp:e.el,...c2.els.slice(k2+1)]){t.allow.add(x);if(!t.deps.has(x))t.deps.set(x,{crit:true,depth:1,roles:[role]})}})}}
+ const cand=new Map();
+ for(const t of B)for(const[el,d]of t.deps){const inf=ELI[el];if(!inf)continue;
+  let s=(PRI[inf.t]??.3)*(MOD[t.sym][inf.t]??1)*(d.crit?1:.3)*(.72**d.depth);
+  if(t.allow&&!t.allow.has(el))s*=.03;
+  if(!cand.has(el))cand.set(el,{el,inf,per:[],crit:true});const c=cand.get(el);c.per.push({t,s,d});c.crit=c.crit&&d.crit}
+ const F=B.length,list=[];
+ for(const c of cand.values()){const cover=new Set(c.per.map(p=>p.t.id)).size;let s=c.per.reduce((a,b)=>a+b.s,0)/F*(cover===F?1:.45)*(1+.5*(cover-1));
+  c.ex=[];for(const o of O){const d=o.deps.get(c.el);if(d&&d.crit){const weak=c.per.some(p=>p.t.sym==='weak'||p.t.sym==='inter')&&['battery','strap','ground'].includes(c.inf.t);s*=weak?.5:.12;c.ex.push(o.id)}}
+  if(marks[c.el]?.st==='ok')s*=.05;
+  c.s=s;c.cover=cover;list.push(c)}
+ const tot=list.reduce((a,b)=>a+b.s,0)||1;list.forEach(c=>c.pct=c.s/tot*100);list.sort((a,b)=>b.s-a.s);
+ return{B,O,list}}
+const itemName=id=>/^w\d+$/.test(id)?`${WS[+id.slice(1)].col} wire, ${endTxt(WS[+id.slice(1)].a)} to ${endTxt(WS[+id.slice(1)].b)}`:id.startsWith('x:')?ELI[id].label:`${tagOf(CP[id])} (${CP[id].name})`;
+function selOf(el){if(/^w\d+$/.test(el))return'w|'+el.slice(1);if(el.startsWith('x:'))return'x|'+el.slice(2);const c=elComp(el);return c?'c|'+c:''}
+function diagPanel(){
+ const ids=Object.keys(marks);
+ let s=`<h3>Find the fault</h3>`;
+ if(!ids.length)return s+`<p>Select a part or wire that misbehaves and press <b>Mark faulty</b>. Then pick the symptom here. Mark parts that still work as <b>working</b>: that rules out everything they share.</p><p class="mut sm">The list ranks the parts the faulty item depends on: its fuse, relay and switch contacts, wires, connectors and grounds. Common causes rank higher, and anything shared by two faulty items ranks higher still.</p><h4>Try an example</h4><div class="acts">${VEH.examples.map(x=>`<button class="btn" data-ex="${esc(x.k)}">${esc(x.l)}</button>`).join('')}</div>`;
+ s+=ids.map(id=>{const m=marks[id];return`<div class="mk ${m.st}"><div class="h"><button class="lnk" data-sel="${esc(selOf(id))}">${esc(itemName(id))}</button><button class="btn" data-mark="${esc(id)}|clear" aria-label="Remove">✕</button></div>${m.st==='bad'?`<select data-sym="${esc(id)}" aria-label="Symptom">${Object.entries(SYM).map(([k,v])=>`<option value="${k}" ${m.sym===k?'selected':''}>${v}</option>`).join('')}</select>`:'<span class="sm">Works</span>'}</div>`}).join('');
+ if(!DX)DX=diagnose();
+ if(!DX)return s+`<p class="mut">Mark at least one item faulty.</p><div class="acts"><button class="btn" id="d-clear">Clear all marks</button></div>`;
+ const seenT=new Set();
+ s+=DX.B.map(t=>{let o='';const a=`<b>${esc(SYM[t.sym])}:</b> ${esc(SYMWHY[t.sym])}${t.fuse?` The protecting fuse is the ${esc(t.fuse)}.`:''}`;if(!seenT.has(a)){seenT.add(a);o+=`<p class="sm">${a}</p>`}
+  const b=`Analysed with ${esc(stTxt(t.sc.st))}${t.sc.found?'':' (this item has no power in any preset, so the current switch positions were used)'}.`;if(!seenT.has(b)){seenT.add(b);o+=`<p class="sm mut">${b}</p>`}return o}).join('');
+ s+=`<h4>Most likely causes</h4>`;
+ const when=DX.B[0]?stTxt(DX.B[0].sc.st):'the circuit on';
+ s+=DX.list.slice(0,12).map((c,i)=>`<div class="cand"><div class="h"><span class="rk">${i+1}</span><div><b>${esc(c.inf.label)}</b> <span class="mut sm">${c.pct.toFixed(0)} %</span></div></div><div class="bar"><i style="width:${Math.min(100,c.pct*1.6).toFixed(0)}%"></i></div><p class="t">${esc(c.per.map(p=>p.d.roles[0]).filter((v,j,a)=>a.indexOf(v)===j).slice(0,2).join('. '))}.${c.cover>1?' Shared by all faulty items.':''}${c.ex.length?' Shared with something that works, so less likely.':''}</p><p class="t mut">${esc(testFor(c.el,c.inf,when))}</p><div class="acts">${selOf(c.el)?`<button class="btn" data-show="${esc(c.el)}">Show on diagram</button>`:''}${markId(c.el)?`<button class="btn" data-test="${esc(markId(c.el))}">Test steps</button>`:''}</div></div>`).join('');
+ s+=`<div class="acts"><button class="btn" id="d-clear">Clear all marks</button></div><p class="mut sm">This ranking is a guide for where to test first. It uses typical failure rates, not data for your ${esc(VEH.unit||'truck')}.</p>`;
+ return s}
+function badges(){const g=$('#bdg');if(!g)return;if(tab==='test'){g.innerHTML=testBadges();return}if(tab!=='diag'||!Object.keys(marks).length){g.innerHTML='';return}if(!DX)DX=diagnose();if(!DX){g.innerHTML='';return}
+ const used=new Set();g.innerHTML=DX.list.slice(0,8).map((c,i)=>{const p=elPos(c.el);if(!p)return'';const k=Math.round(p[0])+','+Math.round(p[1]);let y=p[1];while(used.has(Math.round(p[0])+','+Math.round(y)))y+=26;used.add(Math.round(p[0])+','+Math.round(y));return`<g class="bdg"><circle cx="${p[0]}" cy="${y}" r="12"/><text x="${p[0]}" y="${y}">${i+1}</text></g>`}).join('')}
+function example(k){marks={};DX=null;const ex=VEH.examples.find(x=>x.k===k);if(ex)marks=JSON.parse(JSON.stringify(ex.marks));
+ tab='diag';const id=Object.keys(marks)[0];const c=CP[id];goPage(c.pg[0],{k:'c',id},id);tab='diag';panel();badges()}
+
+
+/* ================= test procedure ================= */
+/* Guide values are common workshop rules of thumb, not factory figures. */
+const DROP={fuse:.1,fl:.1,pin:.1,jc:.1,relayc:.2,switch:.3,wire:.2,ground:.1,strap:.2,splice:.1,bus:.1,battery:.1,diode:.8};
+function markId(el){if(/^w\d+$/.test(el)||el.startsWith('x:'))return el;const c=elComp(el);return c&&CP[c]?c:null}
+function testId(){if(TID)return TID;if(sel)return sel.k==='w'?'w'+sel.id:sel.k==='x'?'x:'+sel.id:sel.id;return Object.keys(marks).find(k=>marks[k].st==='bad')||null}
+function openTest(id){TID=id;tab='test';const x=/^w\d+$/.test(id)?{k:'w',id:+id.slice(1)}:id.startsWith('x:')?{k:'x',id:id.slice(2)}:{k:'c',id};sel=x;
+ const pid=pageFor(id);if(innerWidth<=900&&aside.classList.contains('min'))setSheet('');if(pid&&pid!==page){goPage(pid,x);tab='test'}paint();panel();const pt=elPos(id);if(pt)focusOn(pt)}
+function physOf(n){if(n==='BAT.P')return{k:n,t:'Battery + post'};if(n==='BAT.N')return{k:n,t:'Battery − post'};
+ if(n==='#BODY')return{k:n,t:'Bare body metal near the part'};if(n==='#ENG')return{k:n,t:'Bare engine block metal'};
+ const base=n.replace(/[~#].*$/,'');if(isInl(base))return{k:base,t:`Connector ${compOf(base)} pin ${pinOf(base)}`,n:base,x:1};
+ const c=CP[compOf(base)];if(!c||c.kind==='sp'||c.kind==='bus')return null;
+ if(c.kind==='gnd')return{k:base,t:`Ground ${tagOf(c)} bolt`,n:base,g:1};
+ const p=pinOf(base);return{k:base,t:`${tagOf(c)} pin ${p}${c.pins[p]&&c.pins[p]!==p?' ('+c.pins[p]+')':''}`,n:base}}
+function walk(sim,start,target){const ch=target&&chain(sim,start,target);if(!ch)return null;const pts=[];let btw=[];
+ for(const st of ch.steps){if(st.el&&!btw.includes(st.el))btw.push(st.el);const ph=physOf(st.n);if(!ph)continue;
+  const last=pts[pts.length-1];if(last&&last.k===ph.k)continue;
+  const w=[...btw].reverse().find(e=>/^w\d+$/.test(e));ph.col=w?WS[+w.slice(1)].col:null;ph.node=st.n;ph.btw=btw.filter(e=>ELI[e]&&ELI[e].t!=='splice'&&ELI[e].t!=='bus');btw=[];pts.push(ph)}
+ return pts}
+function planFor(id){
+ const sc=scenario(id),sim=sc.sim,c=CP[id];
+ let cand=itemNodes(id);if(c){const L=c.links.find(l=>l[2]==='L')||c.links.find(l=>l[2]==='k');if(L)cand=[c.id+'.'+L[0],c.id+'.'+L[1],...cand]}
+ let hp=null,gp=null;for(const n of cand){if(!hp&&sim.hot.has(n)&&!sim.gnd.has(n))hp=n;else if(!gp&&sim.gnd.has(n)&&!sim.hot.has(n))gp=n}
+ const sup=walk(sim,'BAT.P',hp),gnd=walk(sim,'BAT.N',gp);
+ /* relay coils and module inputs that control this circuit */
+ const ctl=[];const seen=new Set();
+ for(const pts of[sup,gnd])for(const pt of pts||[])for(const el of pt.btw){const inf=ELI[el];if(!inf?.cond||seen.has(inf.comp))continue;
+  if(/self/.test(inf.cond)){seen.add(inf.comp);const k=CP[inf.comp].links.find(l=>l[2]==='k');if(k)ctl.push({t:'coil',comp:inf.comp,p:k[0],q:k[1]})}
+  else if(inf.k==='e'){seen.add(inf.comp);ctl.push({t:'mod',comp:inf.comp,cond:inf.cond,need:inf.need||[]})}}
+ return{id,sc,sim,hp,gp,sup,gnd,ctl}}
+function verdict(id,kind,pts){if(!pts)return null;let lastOk=-1;
+ for(let i=0;i<pts.length;i++){const r=TR[`${id}|${kind}|${pts[i].k}`];if(r==='ok')lastOk=i;
+  if(r==='bad'){if(i===0)return{i,els:[],first:true};if(lastOk===i-1)return{i,els:pts[i].btw};return{i,need:i-1}}}
+ return null}
+function ohmText(el,why){const inf=ELI[el];if(!inf)return'';const c=inf.comp&&CP[inf.comp];
+ switch(inf.t){
+ case'wire':{const w=WS[inf.w];return`${w.col} wire, ${endTxt(w.a)} to ${endTxt(w.b)}: under 1 Ω end to end. ${why==='gnd'?'':'To body ground: OL (open). A reading means the wire is shorted to ground.'}`}
+ case'fuse':case'fl':return`${inf.label}: under 1 Ω across it. OL means it is blown or cracked.`;
+ case'pin':return inf.n?`Connector ${compOf(inf.n)} pin ${pinOf(inf.n)}: unplug it, look for corrosion and pushed-back terminals. A matching male pin should drag when you slide it into the female terminal.`:`${inf.label}: unplug it and inspect the terminals.`;
+ case'relayc':return`${inf.label}: OL at rest${/!self/.test(inf.cond||'')?' (this one is normally closed: under 1 Ω at rest, OL when the coil has power)':''}; under 1 Ω with 12 V on the coil (use fused jumpers).`;
+ case'relayk':return`${inf.label}: a steady reading. OL means an open coil. Compare the value with the repair manual.`;
+ case'switch':return`${inf.label}: under 1 Ω when ${condTxt(inf.cond)}; OL otherwise.`;
+ case'diode':return`${inf.label}: diode range about 0.5 to 0.7 V forward, OL reversed. OL both ways = open; near 0 both ways = shorted.`;
+ case'ground':case'strap':return`${inf.label}: test this one with voltage drop (below); an ohmmeter cannot see a poor ground reliably.`;
+ default:return''}}
+function itemOhms(id){
+ if(/^w\d+$/.test(id)||id.startsWith('x:'))return[ohmText(id)];const c=CP[id];if(!c)return[];const out=[];const T=tagOf(c);
+ for(const l of c.links){const[p,q,k,cond]=l;
+  if(k==='L'){const m={lamp:'a low reading (usually well under 10 Ω cold). OL = blown filament.',lamp2:'a low reading (usually well under 10 Ω cold). OL = blown filament.',motor:'a low reading. OL = open winding or worn brushes. If it reads OK, feed it with fused jumpers to see it run.',horn:'a low reading. OL = open coil or burnt contacts.',coil:'compare with the repair manual (primary). OL = open winding.',inj:'compare with the repair manual. OL = open coil; all six should read about the same.',act:'compare with the repair manual. OL = open coil.',starter:'not useful with an ohmmeter: use the voltage tests.'}[c.kind];
+   if(m)out.push(`${T} pins ${p}–${q}: ${m}`)}
+  else if(k==='s')out.push(`${T} pins ${p}–${q}: under 1 Ω when ${condTxt(cond)}; OL otherwise.`);
+  else if(k==='k')out.push(`${T} coil pins ${p}–${q}: a steady reading. OL = open coil. Compare with the repair manual.`);
+  else if(k==='d')out.push(`${T} pins ${p}→${q}: diode range about 0.5 to 0.7 V this way, OL the other way.`);
+  else if(k==='c'&&['fuse','fl'].includes(c.kind))out.push(`${T}: under 1 Ω. OL = blown.`)}
+ if(['ecu','module','sensor','flasher','alt'].includes(c.kind))out.push(`${T}: no ohmmeter test for the module itself. Test its power, ground and input pins with a voltmeter (below).`);
+ return out}
+function stepHtml(id,kind,pt,i,dir){const key=`${id}|${kind}|${pt.k}`,r=TR[key];const lab=(kind==='sup'?'V':'G')+(i+1);
+ const now=U.live?(pt.node&&SIM.hot.has(pt.node)&&!SIM.gnd.has(pt.node)?'12 V':pt.node&&SIM.gnd.has(pt.node)?'0 V (ground)':'0 V (open)'):'';
+ const exp=kind==='sup'?'Battery voltage, within 0.5 V of the battery':'Under 0.2 V (the black lead stays on battery −)';
+ let s=pt.btw.length&&i?`<div class="btw">↓ through ${esc(pt.btw.map(e=>ELI[e].label).join('; '))}</div>`:'';
+ return s+`<div class="step ${kind==='gnd'?'gw':''} ${r==='ok'?'isok':r==='bad'?'isbad':''}"><span class="no">${lab}</span><div><b>${esc(pt.t)}</b>${pt.col?` ${swatch(pt.col)}<span class="sm">${esc(pt.col)}</span>`:''}</div>
+ <div class="ex">Expect: ${esc(exp)}.${now?` <span class="md">Model now: ${now}</span>`:''}</div>
+ <div class="rr"><button class="y" data-tr="${esc(key)}|ok" aria-pressed="${r==='ok'}">Reads right</button><button class="n" data-tr="${esc(key)}|bad" aria-pressed="${r==='bad'}">${kind==='sup'?'Low or 0 V':'Too high'}</button></div></div>`}
+function verdictHtml(id,kind,pts){const v=verdict(id,kind,pts);if(!v)return'';const lab=(kind==='sup'?'V':'G');
+ if(v.first)return`<div class="verdict">${kind==='sup'?'The battery itself reads low: charge and load-test the battery first.':'The battery − post reads wrong: check your meter lead and the battery terminal.'}</div>`;
+ if(v.need!==undefined)return`<div class="verdict">Point ${lab}${v.i+1} is bad. Now test ${lab}${v.need+1} to narrow it down.</div>`;
+ const ids=[...new Set(v.els.map(markId).filter(Boolean))];
+ return`<div class="verdict">The fault is between ${lab}${v.i} and ${lab}${v.i+1}, in: <b>${esc(v.els.map(e=>ELI[e].label).join('; '))}</b>.${ids.length?`<div class="acts"><button class="btn bad" data-tmark="${esc(ids.join(','))}">Mark ${ids.length>1?'these':'it'} faulty</button></div>`:''}</div>`}
+function testPanel(){
+ const id=testId();
+ if(!id||!(CP[id]||ELI[id]))return`<h3>Test steps</h3><p>Select a part, wire or connector pin, then open this tab. You can also press <b>Test steps</b> under a result in Diagnose.</p><p class="mut sm">You get a meter procedure for that item: where to put the probes, which wire colour to look for, what you should read, and what a wrong reading means.</p>`;
+ const P2=planFor(id),st=P2.sc.st;const name=itemName(id);
+ let s=`<h3>Test: ${esc(name)}</h3>`;
+ const same=Object.keys(S0).every(k=>S[k]===st[k]);
+ s+=`<h4>1. Set up</h4><p class="sm">Switches: <b>${esc(stTxt(st))}</b>.${same?'':` <button class="lnk" data-tapply="${esc(JSON.stringify(st))}">Set the Live switches to these</button>`}</p>
+ <ul class="sm"><li>Battery charged: 12.4 V or more with everything off.</li><li>Digital multimeter. Back-probe connectors from the wire side with a fine pin; do not push probes into the terminal face.</li><li>Do the voltage tests with the circuit switched on, so current flows. A wire can show 12 V with no load and still be bad.</li></ul>`;
+ if(!P2.sc.found)s+=`<div class="warn">No switch position in the model powers this item, so the steps use the current switches.</div>`;
+ const lab=(k,i)=>(k==='sup'?'V':'G')+(i+1);
+ if(P2.sup){s+=`<h4>2. Voltage walk, supply side</h4><p class="sm">Black lead on battery − (or a clean ground). Start at the part and work back towards the battery, or the other way. The fault is between the last good point and the first bad one.</p>`;
+  s+=P2.sup.map((pt,i)=>stepHtml(id,'sup',pt,i)).join('')+verdictHtml(id,'sup',P2.sup)}
+ if(P2.gnd){s+=`<h4>${P2.sup?3:2}. Voltage walk, ground side</h4><p class="sm">Black lead on battery −, red lead on each point, with the circuit on. Each reading should be almost 0 V. A ground that reads more than about 0.2 V while the part runs has a bad connection between that point and the battery.</p>`;
+  s+=P2.gnd.map((pt,i)=>stepHtml(id,'gnd',pt,i)).join('')+verdictHtml(id,'gnd',P2.gnd)}
+ if(!P2.sup&&!P2.gnd)s+=`<div class="warn">This item has no 12 V or ground path in that switch position, so there is no voltage walk. Use the resistance tests.</div>`;
+ /* voltage drop */
+ const drops=[];
+ if(P2.hp)drops.push(`<li><b>Whole supply side:</b> red lead on battery +, black lead on ${esc(physOf(P2.hp)?.t||endTxt(P2.hp))}, circuit on: under 0.5 V.</li>`);
+ if(P2.gp)drops.push(`<li><b>Whole ground side:</b> red lead on ${esc(physOf(P2.gp)?.t||endTxt(P2.gp))}, black lead on battery −, circuit on: under 0.2 V.</li>`);
+ const seenD=new Set();
+ for(const pts of[P2.sup,P2.gnd])for(const pt of pts||[])for(const el of pt.btw){const inf=ELI[el];if(!inf||seenD.has(el)||DROP[inf.t]===undefined)continue;seenD.add(el);
+  drops.push(`<li>Across ${esc(inf.label)}: under ${DROP[inf.t]} V.</li>`)}
+ s+=`<h4>Voltage drop tests</h4><p class="sm">Meter on DC volts, one lead each side of the item, circuit on and working (or trying to). The meter reads the voltage lost in that item. Good connections lose almost nothing.</p><ul class="sm">${drops.join('')}</ul>`;
+ /* control */
+ if(P2.ctl.length){s+=`<h4>Control side</h4><ul class="sm">`+P2.ctl.map(c=>{const C=CP[c.comp],T=tagOf(C);
+  if(c.t==='coil')return`<li><b>${esc(T)} coil (pins ${esc(c.p)} and ${esc(c.q)}):</b> with the circuit switched on, one coil pin should have 12 V and the other should be grounded (under 0.2 V). You should feel or hear a click. Pull the relay and test the coil resistance: OL = open coil.</li>`;
+  const ins=[];for(const a of parseCond(c.cond))for(const t of a)if(!t.neg&&(t.k==='hot'||t.k==='gnd'))ins.push(`${endTxt(t.v)} should be ${t.k==='hot'?'at 12 V':'grounded'}`);
+  return`<li><b>${esc(T)}</b> switches this circuit. Check its power and ground pins first${c.need.length?` (pin ${esc(c.need.join(', '))})`:''}${ins.length?`, then its inputs: ${esc(ins.join('; '))}`:''}. It works when ${esc(condTxt(c.cond))}.</li>`}).join('')+`</ul>`}
+ /* resistance */
+ const oh=[...itemOhms(id)];const seenO=new Set();
+ for(const pts of[P2.sup,P2.gnd])for(const pt of pts||[])for(const el of pt.btw){if(seenO.has(el)||el===id)continue;seenO.add(el);const t=ohmText(el,pts===P2.gnd?'gnd':'sup');if(t)oh.push(t)}
+ s+=`<h4>Resistance tests (power off)</h4><p class="sm">Key OFF and the battery − cable off, or the part unplugged. Measure across the item only: a meter that reads through other parts gives false numbers. Zero the meter by touching the leads together first.</p><ul class="sm">${oh.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
+ s+=`<div class="acts"><button class="btn" id="t-copy">Copy test plan</button><button class="btn" id="t-clear">Clear my readings</button></div>
+ <p class="mut sm">Pass and fail values here are general workshop guide values, not ${esc(VEH.maker)} figures. Where the factory repair manual gives a value, use it. On the map, blue V points are the supply walk and grey G points are the ground walk.</p>`;
+ return s}
+let PLAN=null;
+function testBadges(){const id=testId();if(!id||!(CP[id]||ELI[id]))return'';const P2=planFor(id);const pg=P();let o='';
+ const pos=pt=>{if(!pt.n)return null;if(pt.x){for(const e of pg.edges)for(const m of e.marks)if(m.n===pt.n)return[m.x,m.y-14];return null}
+  const c=compOf(pt.n),nd=pg.nodes[c];if(!nd)return null;const pp=nd.ports?.[pinOf(pt.n)];if(pp)return[pp[0]+(pp[2]==='S'?0:0),pp[1]+(pp[2]==='N'?-12:pp[2]==='S'?12:0)];const b=nd.box;return[b[0]+b[2]/2,b[1]+b[3]+12]};
+ for(const[k,pts]of[['sup',P2.sup],['gnd',P2.gnd]])(pts||[]).forEach((pt,i)=>{const p=pos(pt);if(!p)return;o+=`<g class="pb ${k==='gnd'?'gw':''}"><circle cx="${p[0]}" cy="${p[1]}" r="10"/><text x="${p[0]}" y="${p[1]}">${k==='sup'?'V':'G'}${i+1}</text></g>`});
+ return o}
+function planText(){const id=testId();if(!id)return'';const P2=planFor(id);const L=[`${VEH.short} test plan: ${itemName(id)}`,`Switches: ${stTxt(P2.sc.st)}`,''];
+ if(P2.sup){L.push('Supply side voltage walk (black lead on battery -, expect battery voltage within 0.5 V):');P2.sup.forEach((pt,i)=>{if(i&&pt.btw.length)L.push(`     through ${pt.btw.map(e=>ELI[e].label).join('; ')}`);L.push(`  V${i+1}  ${pt.t}${pt.col?'  ['+pt.col+']':''}   reading: ____`)});L.push('')}
+ if(P2.gnd){L.push('Ground side walk (black lead on battery -, expect under 0.2 V):');P2.gnd.forEach((pt,i)=>{if(i&&pt.btw.length)L.push(`     through ${pt.btw.map(e=>ELI[e].label).join('; ')}`);L.push(`  G${i+1}  ${pt.t}${pt.col?'  ['+pt.col+']':''}   reading: ____`)});L.push('')}
+ L.push('Resistance (power off):');for(const t of itemOhms(id))L.push('  - '+t);
+ L.push('','Guide values are general workshop values, not '+VEH.maker+' figures.');return L.join('\n')}
+
+/* ================= about ================= */
+function aboutPanel(){
+ const checks=[...Object.values(CP).filter(c=>c.check).map(c=>({id:c.id,sel:'c|'+c.id,t:tagOf(c),x:c.check})),...WS.map((w,i)=>[w,i]).filter(([w])=>w.check).map(([w,i])=>({sel:'w|'+i,t:`${w.col} wire, ${endTxt(w.a)} to ${endTxt(w.b)}`,x:w.check}))];
+ const nP=Object.values(CP).filter(c=>c.kind!=='sp').length;
+ return`<h3>About this diagram</h3>
+${VEH.about}
+<p class="sm mut">${nP} parts and connectors, ${WS.length} wires, ${Object.keys(INL).length} wire-to-wire connector pins. Built ${esc(DATA.built)}.</p>
+<h4>How to use it</h4><ul class="sm"><li>Pick a circuit in the list (☰ on a phone).</li><li>Tap a wire: the whole circuit lights up blue, on every page. The Details tab lists every part and pin on it.</li><li>Small boxes on wires such as <span class="chip">${esc(VEH.inlEx)}</span> are connector pins between harnesses.</li><li>Dashed boxes ("to …") continue on another page; tap to go there.</li><li>Live tab: set the key and switches. Wires with 12 V glow orange; parts that work light up.</li><li>Mark a part faulty, pick the symptom in Diagnose, and get a ranked list of causes with a test for each.</li><li>Test tab: a meter procedure for the selected item. It gives a voltage walk from the battery to the part and from its ground back to the battery, numbered V and G on the map, then voltage-drop and resistance tests. Record each reading and it names the section where the fault is.</li></ul>
+<h4>Model assumptions</h4><ul class="sm">${VEH.assumptions.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+<h4>${esc(VEH.checksHead)} (${checks.length})</h4><p class="sm mut">${esc(VEH.checksIntro)}</p>${checks.map(c=>`<div class="chkf"><button class="lnk" data-sel="${esc(c.sel)}">${esc(c.t)}</button>: ${esc(c.x)}</div>`).join('')}
+<h4>Not included</h4><p class="sm">${esc(VEH.notIncluded)}</p>`}
+
+/* ================= sheet (mobile) ================= */
+function setSheet(m){sheet=m;aside.classList.toggle('min',m==='min');aside.classList.toggle('max',m==='max');document.body.classList.toggle('sh-min',m==='min');document.body.classList.toggle('sh-max',m==='max');snap()}
+$('#grip').onclick=()=>setSheet(sheet==='min'?'':sheet===''?'max':'min');
+
+/* ================= boot ================= */
+let snapT;function snap(){if(!ready)return;clearTimeout(snapT);snapT=setTimeout(()=>{try{window.claude?.hot?.snapshot?.(()=>({S,U,marks,sel,tab,page,V,sheet,TID,TR}))}catch{}},150)}
+setInterval(()=>{if(!U.live||document.hidden)return;if(!VEH.blinking(S))return;phase=!phase;paint();if(tab==='live'){}},450);
+function start(d){d=d||{};
+ if(d.S)S={...S0,...d.S};if(d.U)U={...U,...d.U};if(d.marks)marks=d.marks;if(d.sel!==undefined)sel=d.sel;if(d.tab)tab=d.tab;if(d.V)V=d.V;if(d.TR)TR=d.TR;if(d.TID)TID=d.TID;
+ const h=location.hash.slice(1);page=PG[h]?h:PG[d.page]?d.page:VEH.startPage;
+ if(d.sheet!==undefined)setSheet(d.sheet);else if(innerWidth<=900)setSheet('min');
+ navHtml();render();if(!V[page])fit();else applyV();panel();ready=true;snap()}
+window.addEventListener('resize',()=>{if(V[page])applyV()});
+/* test hook, used by tools/test.js */
+window.fz={set(o){Object.assign(S,o);paint();panel()},reset(){S={...S0};marks={};DX=null;paint()},sim:()=>SIM,on:()=>[...SIM.on],short:()=>[...SIM.short],hot:n=>SIM.hot.has(n),gnd:n=>SIM.gnd.has(n),
+ mark(m){marks=m;DX=null;const d=diagnose();paint();return d?d.list.slice(0,10).map(c=>({el:c.el,label:c.inf.label,pct:+c.pct.toFixed(1)})):[]},goPage:id=>goPage(id),phase:v=>{phase=v;paint()}};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
