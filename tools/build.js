@@ -246,8 +246,26 @@ async function layoutPage(P) {
     }
   }
   /* the whole map gets a slower, more thorough crossing reduction */
+  let g;
+  if (P.pos) {
+    /* place parts where they sit on the source sheet (splices at the middle of what they join)
+       and route the wires with tools/route.js */
+    const KX = 3.2, KY = 4.2, at = {};
+    for (const [id, xy] of Object.entries(CFG.POS)) at[id] = [xy[0] * KX, xy[1] * KY];
+    const miss = here.filter(c => c.kind !== 'sp' && !at[c.id]).map(c => c.id);
+    if (miss.length) throw new Error('no POS for ' + miss.join(' '));
+    for (let it = 0; it < 6; it++) for (const c of here) {
+      if (c.kind !== 'sp') continue;
+      const pts = runsHere.map(({ r }) => compOf(r.a) === c.id ? compOf(r.b) : compOf(r.b) === c.id ? compOf(r.a) : null).filter(x => x && at[x]).map(x => at[x]);
+      if (pts.length) at[c.id] = [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
+    }
+    for (const n of nodes) { const xy = at[n.id.slice(2)]; if (xy) { n.x = xy[0] - n.width / 2; n.y = xy[1] - n.height / 2; } }
+    g = require('./route.js').route(nodes, edges);
+    if (g.failed) console.log(`  ${P.id}: ${g.failed} wires could not be routed cleanly`);
+  } else {
   const opt = P.all ? Object.assign({}, ROOTOPT, { 'elk.layered.thoroughness': '60', 'elk.layered.crossingMinimization.greedySwitch.type': 'TWO_SIDED', 'elk.layered.spacing.nodeNodeBetweenLayers': '64' }) : ROOTOPT;
-  const g = await elk.layout({ id: 'root', layoutOptions: opt, children: nodes, edges });
+  g = await elk.layout({ id: 'root', layoutOptions: opt, children: nodes, edges });
+  }
 
   /* ---------- collect ---------- */
   const out = { id: P.id, w: Math.ceil(g.width), h: Math.ceil(g.height), nodes: {}, stubs: [], edges: [] };

@@ -76,7 +76,7 @@ const T = [
   await ui('all pages render', async () => {
     const ids = await pg.evaluate(() => [...document.querySelectorAll('#nav button[data-pg]')].map(b => b.dataset.pg));
     for (const id of ids) { await pg.evaluate(id => fz.goPage(id), id); const n = await pg.locator('#world .c').count(); if (n < 2) throw new Error(id + ' has ' + n + ' parts'); }
-    if (ids.length !== 11) throw new Error('pages ' + ids.length);
+    if (ids.length !== 12) throw new Error('pages ' + ids.length);
   });
   await ui('search a connector opens its pin', async () => {
     await pg.fill('#q', 'rh9p'); await pg.click('#qres button'); await pg.waitForSelector('#pb h3:has-text("Connector RH9P")');
@@ -106,6 +106,13 @@ const T = [
     await pg.evaluate(() => fz.set({ horn: true })); if (!(await pg.locator('#world .c.on[data-c=HN]').count())) throw new Error('horn not lit');
     await pg.click('#zwide'); if (await pg.locator('aside').isVisible()) throw new Error('panel still shown');
     await pg.click('#zwide'); if (!(await pg.locator('aside').isVisible())) throw new Error('panel not back');
+    await pg.evaluate(() => fz.reset());
+  });
+  await ui('sheet layout: every part, wires drawn, tracing works', async () => {
+    await pg.evaluate(() => { fz.reset(); fz.goPage('sheet'); });
+    const n = await pg.locator('#world .c').count(); if (n < 60) throw new Error('only ' + n + ' parts');
+    const w = await pg.locator('#world .w').count(); if (w < 150) throw new Error('only ' + w + ' wires');
+    await pg.evaluate(() => fz.set({ fbrake: true })); if (!(await pg.locator('#world .c.on[data-c=TL]').count())) throw new Error('stop lamp not lit');
     await pg.evaluate(() => fz.reset());
   });
   await ui('phone: panel starts as a small sheet', async () => {

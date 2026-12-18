@@ -63,7 +63,9 @@ node nx650/test.js
 `nx650/index.html` is the same explorer for a 1988 NX650 Dominator, Australian model
 (Honda type 7200, code U). It has 10 pages: power and fuses, starting (clutch, neutral
 and side stand logic), CDI ignition, charging, headlight, tail and meter lights, brake
-light, turn signals, horn, and meter indicators. Live controls: key, engine stop switch,
+light, turn signals, horn, and meter indicators. Two whole-map pages show every part at once: one
+with a generated layout, and one that puts each part in the same area as on the Honda sheet
+(positions in `nx650/config.js`, wires routed by `tools/route.js`). Live controls: key, engine stop switch,
 starter button, clutch lever, gear (neutral or in gear), side stand, dimmer, turn
 signal, horn and brakes.
 
