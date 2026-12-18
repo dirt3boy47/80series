@@ -115,6 +115,13 @@ const T = [
     await pg.evaluate(() => fz.set({ fbrake: true })); if (!(await pg.locator('#world .c.on[data-c=TL]').count())) throw new Error('stop lamp not lit');
     await pg.evaluate(() => fz.reset());
   });
+  await ui('every wire has a "what it does" text, shown in Details and About', async () => {
+    const miss = await pg.evaluate(() => fz.sim() && [...document.querySelectorAll('#world .w')].length >= 0 && DATA.wires.filter(w => !w.fn).length);
+    if (miss) throw new Error(miss + ' wires without text');
+    await pg.evaluate(() => fz.goPage('stop')); await pg.click('#zfit');
+    await pg.click('#tabs [data-t=about]'); const t = await pg.textContent('#pb'); if (!/What each wire does \((\d+)\)/.test(t)) throw new Error('no guide');
+    await pg.click('#pb .wg button'); await pg.waitForSelector('#pb .note:has-text("What it does")');
+  });
   await ui('phone: panel starts as a small sheet', async () => {
     const p2 = await b.newPage({ viewport: { width: 390, height: 844 } }); p2.on('pageerror', e => errs.push(e.message)); await p2.goto(url); await p2.waitForFunction(() => window.fz);
     if (!(await p2.evaluate(() => document.body.classList.contains('sh-min')))) throw new Error('sheet not min'); await p2.close();

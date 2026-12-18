@@ -81,6 +81,7 @@ aside{grid-area:side;background:var(--panel);border-left:1px solid var(--line);d
 .pill{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:2px 10px;font-size:13px;background:var(--soft);border:1px solid var(--line)}
 .pill.on{background:color-mix(in srgb,var(--hot) 25%,var(--panel));border-color:var(--hot)}
 .warn{border-left:4px solid var(--bad);background:color-mix(in srgb,var(--bad) 9%,var(--panel));padding:8px 10px;border-radius:6px;margin:8px 0;font-size:14px}
+.wg{border-top:1px solid var(--line);padding:6px 0}.wg p{margin:4px 0 0}
 .note{border-left:4px solid var(--sel);background:color-mix(in srgb,var(--sel) 8%,var(--panel));padding:8px 10px;border-radius:6px;margin:8px 0;font-size:14px}
 .chkf{border-left:4px solid #d79b00;background:color-mix(in srgb,#d79b00 12%,var(--panel));padding:8px 10px;border-radius:6px;margin:8px 0;font-size:14px}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -517,6 +518,7 @@ pb.addEventListener('click',e=>{const t=e.target;
  if(b.id==='o-reset'){S={...S0};paint();panel();return}
  if(b.dataset.go){const c=b.dataset.c;goPage(b.dataset.go,c?{k:'c',id:c}:undefined,c);return}
  if(b.dataset.show){show(b.dataset.show);return}
+ if(b.dataset.wi){tab='info';show('w'+b.dataset.wi);return}
  if(b.dataset.test){openTest(b.dataset.test);return}
  if(b.dataset.tr){const t=b.dataset.tr,j=t.lastIndexOf('|'),k=t.slice(0,j),v=t.slice(j+1);if(TR[k]===v)delete TR[k];else TR[k]=v;const y=pb.scrollTop;panel();pb.scrollTop=y;snap();return}
  if(b.dataset.tapply){S={...S0,...JSON.parse(b.dataset.tapply)};paint();const y=pb.scrollTop;panel();pb.scrollTop=y;return}
@@ -544,6 +546,7 @@ function wireInfo(i){const w=WS[i];const n0=endNode(i,w.a);
  let s=`<h3>${swatch(w.col)}${esc(w.col==='CABLE'?'Battery cable':w.col==='BUS'?'Bus bar':w.col+' wire')}</h3><p class="mut sm">${esc(colName(w.col))} · ${esc(refTxt(w.ref))}</p>`;
  s+=`<p><b>From</b> ${esc(endTxt(w.a))} ${liveTxt(endNode(i,w.a))}<br><b>To</b> ${esc(endTxt(w.b))} ${liveTxt(endNode(i,w.b))}</p>`;
  if(RUNS[RUNOF[i]].seq.length>1)s+=`<p class="sm"><b>Whole run:</b> ${esc(runTxt(RUNOF[i]))}</p>`;
+ if(w.fn)s+=`<div class="note"><b>What it does:</b> ${esc(w.fn)}</div>`;
  if(w.check)s+=`<div class="chkf"><b>Check this:</b> ${esc(w.check)}</div>`;if(w.note)s+=`<div class="note">${esc(w.note)}</div>`;
  s+=markBtns('w'+i);
  s+=`<h4>Everything on this circuit</h4><div class="acts"><button class="btn" id="d-thru" aria-pressed="${U.thru}">${U.thru?'Stop at fuses and switches':'Follow through fuses and closed switches'}</button></div>`+netList(netOf(n0,U.thru));
@@ -822,7 +825,10 @@ ${VEH.about}
 <h4>How to use it</h4><ul class="sm"><li>Pick a circuit in the list (☰ on a phone).</li><li>Tap a wire: the whole circuit lights up blue, on every page. The Details tab lists every part and pin on it.</li><li>Small boxes on wires such as <span class="chip">${esc(VEH.inlEx)}</span> are connector pins between harnesses.</li><li>Dashed boxes ("to …") continue on another page; tap to go there.</li><li>Live tab: set the key and switches. Wires with 12 V glow orange; parts that work light up.</li><li>Mark a part faulty, pick the symptom in Diagnose, and get a ranked list of causes with a test for each.</li><li>Test tab: a meter procedure for the selected item. It gives a voltage walk from the battery to the part and from its ground back to the battery, numbered V and G on the map, then voltage-drop and resistance tests. Record each reading and it names the section where the fault is.</li></ul>
 <h4>Model assumptions</h4><ul class="sm">${VEH.assumptions.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
 <h4>${esc(VEH.checksHead)} (${checks.length})</h4><p class="sm mut">${esc(VEH.checksIntro)}</p>${checks.map(c=>`<div class="chkf"><button class="lnk" data-sel="${esc(c.sel)}">${esc(c.t)}</button>: ${esc(c.x)}</div>`).join('')}
-<h4>Not included</h4><p class="sm">${esc(VEH.notIncluded)}</p>`}
+${wireGuide()}<h4>Not included</h4><p class="sm">${esc(VEH.notIncluded)}</p>`}
+/* one line per wire job, with the colours that do it (only when the netlist gives wire texts) */
+function wireGuide(){const by=new Map();WS.forEach((w,i)=>{if(!w.fn)return;if(!by.has(w.fn))by.set(w.fn,{cols:new Set(),i});by.get(w.fn).cols.add(w.col)});if(!by.size)return'';
+ return`<h4>What each wire does (${by.size})</h4><p class="sm mut">Tap a colour to show one of its wires on the map.</p>`+[...by.entries()].map(([t,o])=>`<div class="wg"><button class="lnk" data-wi="${o.i}">${[...o.cols].map(c=>swatch(c)+esc(c==='CABLE'?'cable':c==='BUS'?'internal':c)).join(' ')}</button><p class="sm">${esc(t)}</p></div>`).join('')}
 
 /* ================= sheet (mobile) ================= */
 function setSheet(m){sheet=m;aside.classList.toggle('min',m==='min');aside.classList.toggle('max',m==='max');document.body.classList.toggle('sh-min',m==='min');document.body.classList.toggle('sh-max',m==='max');snap()}

@@ -313,4 +313,48 @@ W('SSI.YBl', 'MT9P.8', 'Y/Bl', 'A1');
 W('MT9P.8', 'SS3P.1', 'Y/Bl', 'B3');
 W('SS3P.1', 'SSS.YBl', 'Y/Bl', 'B3');
 
+/* ============================================================
+ * WHAT EACH WIRE DOES (my own words). One text per circuit; most
+ * Honda colours are one circuit on this bike. "Live" = 12 V present.
+ * ============================================================ */
+const FN = {
+  'R': 'Main battery feed to the ignition switch, through the 20 A main fuse. Live all the time, key OFF too.',
+  'R/W': 'Charging wire: regulator/rectifier output to the battery side of the main fuse. Battery voltage all the time; with the engine running it carries the charge current into the battery.',
+  'Y': 'Alternator output, one wire per phase, to the regulator/rectifier. AC voltage only while the engine runs; never steady 12 V.',
+  'R/Bl': 'Ignition switch output to the fuse box. Live only with the key ON; it feeds all four fuses.',
+  'Bl/R': 'Fuse 1 output to the engine stop switch. Live with the key ON; it is the ignition (CDI) feed before the stop switch.',
+  'W/G': 'Fuse 2 output to the starter button. Live with the key ON; it feeds the starter relay coil when you press the button, and the headlight when you do not.',
+  'Br/Bl': 'Fuse 3 output to the carburettor heater. The heater is a UK part, so on your bike this wire is probably unused.',
+  'Bl': 'Fuse 4 output. Live with the key ON. It feeds the tail and meter lights (through the left switch), both brake light switches, the winker relay, the horn button, the tachometer and the meter indicator lamps.',
+  'Bl/W': 'Engine stop switch output to the CDI: the CDI power feed. Live with the key ON and the switch at RUN; dead at OFF, which stops the spark.',
+  'Y/R': 'Starter button output. Live only while you press the button. It energises the starter relay coil; it also goes to the CDI (its job there is not shown on the drawing).',
+  'G/R': 'Ground side of the starter relay coil. It must be grounded for the starter to turn: through the clutch switch (lever pulled, side stand up), or through the diode unit and the neutral switch (in neutral).',
+  'G/W': 'Start and run permission wire. Grounded by the side stand switch with the stand up, or by the neutral switch through the diode unit. The CDI only sparks when this wire is grounded; the clutch switch also joins it to G/R.',
+  'Lg/R': 'Neutral switch wire. Grounded only in neutral: it lights the neutral lamp, and through the diode unit it grounds G/R and G/W so the bike can start and run in neutral with the stand down.',
+  'Y/Bl': 'Side stand lamp wire. The side stand switch grounds it with the stand down, which lights the side stand lamp in the meter.',
+  'Bu/W': 'Headlight feed from the starter button to the dimmer switch. Live with the key ON and the starter button released; dead while you crank, so the headlight goes off during starting.',
+  'W': 'Dimmer low output to the headlight low beam filament. Live with the dimmer at low (and in the middle position).',
+  'Bu': 'Dimmer high output to the headlight high beam filament and the high beam indicator. Live with the dimmer at high (and in the middle position).',
+  'Br': 'Tail light circuit. Live with the key ON: it feeds the tail filament, the position lamp and the four meter lights.',
+  'G/Y': 'Brake light wire: from the front and rear brake light switches to the stop filament. Live while either brake is on.',
+  'Gr': 'Winker relay flashing output to the turn signal switch. It switches on and off (flashes) while a turn signal is on.',
+  'O': 'Left turn signal circuit: from the turn switch to both left winkers and one side of the turn indicator lamp. Flashes with the switch at left.',
+  'Lb': 'Right turn signal circuit: from the turn switch to both right winkers and the other side of the turn indicator lamp. Flashes with the switch at right.',
+  'Lg': 'Horn wire: from the horn button to the horn. Live only while you press the button.',
+  'Bl/Y': 'CDI output to the ignition coil primary, and the tachometer signal. It carries short pulses while the engine turns, not steady 12 V.',
+  'Bu/Y': 'Pulse generator signal to the CDI. Small AC pulses as the crankshaft turns; they tell the CDI when to fire. No 12 V on this wire.',
+  'G': 'Ground. Green wires take current from each part back to the frame and the battery negative. They should read under about 0.2 V to battery negative with the part working.',
+  'BUS': 'Internal link inside the starter relay housing or the fuse box, not a separate wire.',
+};
+for (const w of wires) {
+  if (w.fn) continue;
+  if (w.col === 'CABLE') w.fn = (w.a === 'BAT.P' || w.b === 'BAT.P')
+    ? 'Battery positive cable to the starter relay. Live all the time; every circuit on the bike is fed through it.'
+    : 'Starter relay to starter motor cable. Live only while the relay is closed (cranking); it carries the large starter current.';
+  else if (w.col === 'Bl/R' && (w.a === 'LHS.TL' || w.b === 'LHS.TL')) w.fn = 'Jumper inside the left handlebar switch harness: joins the fuse 4 black feed to the brown tail light circuit. The U model has no light switch, so this makes the tail light come on with the key.';
+  else if (w.col === 'G' && (w.a.startsWith('PG') || w.b.startsWith('PG'))) w.fn = 'Pulse generator return wire, joined to the green ground wires. It completes the pulse signal circuit.';
+  else if (FN[w.col]) w.fn = FN[w.col];
+  else throw new Error('no wire text for colour ' + w.col);
+}
+
 module.exports = { comps, wires };
