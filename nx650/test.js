@@ -76,7 +76,7 @@ const T = [
   await ui('all pages render', async () => {
     const ids = await pg.evaluate(() => [...document.querySelectorAll('#nav button[data-pg]')].map(b => b.dataset.pg));
     for (const id of ids) { await pg.evaluate(id => fz.goPage(id), id); const n = await pg.locator('#world .c').count(); if (n < 2) throw new Error(id + ' has ' + n + ' parts'); }
-    if (ids.length !== 10) throw new Error('pages ' + ids.length);
+    if (ids.length !== 11) throw new Error('pages ' + ids.length);
   });
   await ui('search a connector opens its pin', async () => {
     await pg.fill('#q', 'rh9p'); await pg.click('#qres button'); await pg.waitForSelector('#pb h3:has-text("Connector RH9P")');
@@ -99,6 +99,14 @@ const T = [
   });
   await ui('about lists points to check', async () => {
     await pg.click('#tabs [data-t=about]'); const t = await pg.textContent('#pb'); if (!/Points to check on your bike \((\d+)\)/.test(t)) throw new Error('no checks'); if (/Toyota|FZJ80/.test(t)) throw new Error('truck text');
+  });
+  await ui('whole map: every part on one page, live flow, map-only button', async () => {
+    await pg.evaluate(() => { fz.reset(); fz.goPage('all'); });
+    const n = await pg.locator('#world .c').count(); if (n < 60) throw new Error('only ' + n + ' parts');
+    await pg.evaluate(() => fz.set({ horn: true })); if (!(await pg.locator('#world .c.on[data-c=HN]').count())) throw new Error('horn not lit');
+    await pg.click('#zwide'); if (await pg.locator('aside').isVisible()) throw new Error('panel still shown');
+    await pg.click('#zwide'); if (!(await pg.locator('aside').isVisible())) throw new Error('panel not back');
+    await pg.evaluate(() => fz.reset());
   });
   await ui('phone: panel starts as a small sheet', async () => {
     const p2 = await b.newPage({ viewport: { width: 390, height: 844 } }); p2.on('pageerror', e => errs.push(e.message)); await p2.goto(url); await p2.waitForFunction(() => window.fz);

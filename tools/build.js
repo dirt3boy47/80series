@@ -136,7 +136,9 @@ const ROOTOPT = {
   'elk.layered.mergeEdges': 'false',
 };
 
-const onPage = (n, p) => (comps[compOf(n)].pg || []).includes(p);
+/* a page with all: true (whole map) shows every part */
+const PALL = new Set(PAGES.filter(P => P.all).map(P => P.id));
+const onPage = (n, p) => PALL.has(p) || (comps[compOf(n)].pg || []).includes(p);
 function farDesc(n, viaRun) {
   /* walk from node n through splices and junction connectors to name what lies there */
   const c = comps[compOf(n)];
@@ -183,10 +185,10 @@ function markerSpots(pts, k) {
 function pointAt(pts, t) { const c = cut(pts, t, t + 0.001); return c[0]; }
 
 const DIST = new Set(['fuse', 'fl', 'bus', 'jbox', 'bat', 'jc']);
-const drawnFull = new Set(runs.filter(r => PAGES.some(P => onPage(r.a, P.id) && onPage(r.b, P.id))).map(r => r.i));
+const drawnFull = new Set(runs.filter(r => PAGES.some(P => !P.all && onPage(r.a, P.id) && onPage(r.b, P.id))).map(r => r.i));
 async function layoutPage(P) {
   const nodes = [], edges = [], stubs = [];
-  const here = Object.values(comps).filter(c => c.pg.includes(P.id));
+  const here = Object.values(comps).filter(c => P.all || c.pg.includes(P.id));
   const portsUsed = {};
   const runsHere = [];
   for (const r of runs) {
@@ -243,7 +245,9 @@ async function layoutPage(P) {
       edges.push(is ? { id: 'r' + r.i, sources: [nodeIdOf(near)], targets: [id] } : { id: 'r' + r.i, sources: [id], targets: [nodeIdOf(near)] });
     }
   }
-  const g = await elk.layout({ id: 'root', layoutOptions: ROOTOPT, children: nodes, edges });
+  /* the whole map gets a slower, more thorough crossing reduction */
+  const opt = P.all ? Object.assign({}, ROOTOPT, { 'elk.layered.thoroughness': '60', 'elk.layered.crossingMinimization.greedySwitch.type': 'TWO_SIDED', 'elk.layered.spacing.nodeNodeBetweenLayers': '64' }) : ROOTOPT;
+  const g = await elk.layout({ id: 'root', layoutOptions: opt, children: nodes, edges });
 
   /* ---------- collect ---------- */
   const out = { id: P.id, w: Math.ceil(g.width), h: Math.ceil(g.height), nodes: {}, stubs: [], edges: [] };
@@ -294,7 +298,7 @@ async function layoutPage(P) {
   for (const P of PAGES) {
     const t0 = Date.now();
     const pg = await layoutPage(P);
-    pg.t = P.t; pg.g = P.g;
+    pg.t = P.t; pg.g = P.g; if (P.all) pg.all = true;
     pages.push(pg);
     console.log(`${P.id.padEnd(8)} ${String(Object.keys(pg.nodes).length).padStart(3)} parts ${String(pg.edges.length).padStart(3)} runs ${String(pg.stubs.length).padStart(3)} stubs  ${pg.w}x${pg.h}  ${Date.now() - t0} ms`);
   }
